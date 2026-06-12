@@ -1,33 +1,67 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { Search, UserCheck } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
+import { Modal } from '../../components/ui/Modal'
 import { timeAgo } from '../../utils/helpers'
 
 export default function AdminPatients() {
-  const { patients, checkIns, getAllCaretakers, getCaretakerPatients } = useData()
+  const {
+    patients, checkIns, getAllCaretakers, getCaretakerPatients,
+    addPatientAccess, removePatientAccess,
+  } = useData()
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
+  const [assignPatient, setAssignPatient] = useState<string | null>(null)
 
-  const caretakers = getAllCaretakers().filter(u => u.role === 'caretaker')
+  const caretakers = getAllCaretakers()
 
-  const getCaretakerForPatient = (patientId: string) => {
-    return caretakers.find(ct => getCaretakerPatients(ct.id).some(p => p.id === patientId))
-  }
+  const getCaretakerForPatient = (patientId: string) =>
+    caretakers.find(ct => getCaretakerPatients(ct.id).some(p => p.id === patientId))
 
-  const getLastCheckIn = (patientId: string) => {
-    return checkIns
+  const getLastCheckIn = (patientId: string) =>
+    checkIns
       .filter(c => c.patient_id === patientId && c.status === 'completed')
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-  }
 
   const filtered = patients.filter(p =>
     p.full_name.toLowerCase().includes(search.toLowerCase()) ||
     p.conditions?.toLowerCase().includes(search.toLowerCase()),
   )
+
+  const assigningPatient = patients.find(p => p.id === assignPatient)
+  const currentCaretaker = assignPatient ? getCaretakerForPatient(assignPatient) : undefined
+
+  const handleAssign = (caretakerId: string) => {
+    if (!assignPatient) return
+    // Remove from any existing caretaker first
+    caretakers.forEach(ct => {
+      if (getCaretakerPatients(ct.id).some(p => p.id === assignPatient)) {
+        removePatientAccess(ct.id, assignPatient)
+      }
+    })
+    // Assign to new caretaker
+    addPatientAccess({
+      patient_id: assignPatient,
+      user_id: caretakerId,
+      access_role: 'caretaker',
+      permissions: ['view', 'edit', 'alerts'],
+    })
+    setAssignPatient(null)
+  }
+
+  const handleUnassign = () => {
+    if (!assignPatient) return
+    caretakers.forEach(ct => {
+      if (getCaretakerPatients(ct.id).some(p => p.id === assignPatient)) {
+        removePatientAccess(ct.id, assignPatient)
+      }
+    })
+    setAssignPatient(null)
+  }
 
   return (
     <div className="px-5 py-6 max-w-5xl mx-auto space-y-5">
@@ -67,19 +101,92 @@ export default function AdminPatients() {
                       <p className="text-xs text-slate-500 mt-0.5 truncate">{patient.conditions}</p>
                     )}
                     <div className="flex gap-3 mt-1 text-xs text-slate-400 flex-wrap">
-                      {caretaker && <span>Caretaker: <span className="font-medium text-slate-600">{caretaker.full_name}</span></span>}
+                      {caretaker ? (
+                        <span className="flex items-center gap-1">
+                          <UserCheck size={11} className="text-brand-500" />
+                          <span className="font-medium text-slate-600">{caretaker.full_name}</span>
+                        </span>
+                      ) : (
+                        <span className="text-amber-500 font-medium">Unassigned</span>
+                      )}
                       {lastCI && <span>Last check-in: {timeAgo(lastCI.created_at)}</span>}
                     </div>
                   </div>
                 </div>
-                <Button size="sm" onClick={() => navigate(`/caretaker/patients/${patient.id}`)}>
-                  View
-                </Button>
+                <div className="flex gap-2 flex-shrink-0">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    leftIcon={<UserCheck size={13} />}
+                    onClick={() => setAssignPatient(patient.id)}
+                  >
+                    Assign
+                  </Button>
+                  <Button size="sm" onClick={() => navigate(`/caretaker/patients/${patient.id}`)}>
+                    View
+                  </Button>
+                </div>
               </div>
             </div>
           )
         })}
       </div>
+
+      {/* Assign caretaker modal */}
+      <Modal
+        open={!!assignPatient}
+        onClose={() => setAssignPatient(null)}
+        title={`Assign Caretaker — ${assigningPatient?.full_name ?? ''}`}
+        size="sm"
+      >
+        <div className="space-y-3">
+          <p className="text-sm text-slate-500">
+            Select a caretaker to assign to this patient. This replaces any existing assignment.
+          </p>
+
+          {currentCaretaker && (
+            <div className="flex items-center justify-between p-3 bg-brand-50 border border-brand-200 rounded-btn">
+              <div>
+                <p className="text-xs text-brand-600 font-semibold uppercase tracking-wide mb-0.5">Currently assigned</p>
+                <p className="text-sm font-medium text-navy">{currentCaretaker.full_name}</p>
+              </div>
+              <Button size="sm" variant="danger" onClick={handleUnassign}>
+                Unassign
+              </Button>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            {caretakers.map(ct => {
+              const isCurrent = currentCaretaker?.id === ct.id
+              const ctPatientCount = getCaretakerPatients(ct.id).length
+              return (
+                <button
+                  key={ct.id}
+                  onClick={() => !isCurrent && handleAssign(ct.id)}
+                  disabled={isCurrent}
+                  className={`w-full flex items-center gap-3 p-3 rounded-btn border text-left transition-colors ${
+                    isCurrent
+                      ? 'border-brand-300 bg-brand-50 cursor-default'
+                      : 'border-gray-200 hover:border-brand-300 hover:bg-brand-50'
+                  }`}
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-brand-700 font-bold text-sm flex-shrink-0">
+                    {ct.full_name.charAt(0)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-navy">{ct.full_name}</p>
+                    <p className="text-xs text-slate-400">{ctPatientCount} patient{ctPatientCount !== 1 ? 's' : ''} currently assigned</p>
+                  </div>
+                  {isCurrent && (
+                    <span className="text-xs text-brand-600 font-semibold">Current</span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

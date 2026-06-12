@@ -72,6 +72,7 @@ interface DataContextValue {
   // Patient access
   patientAccess: PatientAccess[]
   addPatientAccess: (pa: Omit<PatientAccess, 'id' | 'created_at'>) => PatientAccess
+  removePatientAccess: (userId: string, patientId: string) => void
 
   // Admin helpers
   getAllCaretakers: () => typeof MOCK_USERS
@@ -338,6 +339,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return created
   }
 
+  const removePatientAccess = (userId: string, patientId: string) => {
+    setPatientAccess(prev => prev.filter(a => !(a.user_id === userId && a.patient_id === patientId)))
+  }
+
   // ── Admin helpers ────────────────────────────────────────────────────────────
 
   const getAllCaretakers = () =>
@@ -360,7 +365,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       notes, addNote, updateNote, deleteNote, getNotesForPatient,
       invites, addInvite, getInviteByToken, updateInviteStatus,
       ratings, addRating, getRatingsForCaretaker, getAvgRating,
-      patientAccess, addPatientAccess,
+      patientAccess, addPatientAccess, removePatientAccess,
       getAllCaretakers, getCaretakerPatients,
     }}>
       {children}

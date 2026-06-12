@@ -45,7 +45,7 @@ export default function AdminDashboard() {
   const navigate = useNavigate()
   const { patients, alerts, getAllCaretakers, getCaretakerPatients, getAvgRating, getRatingsForCaretaker, checkIns } = useData()
 
-  const caretakers = getAllCaretakers().filter(u => u.role === 'caretaker')
+  const caretakers = getAllCaretakers()
   const today = new Date().toISOString().slice(0, 10)
 
   const totalPatients = patients.length
