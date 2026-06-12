@@ -1,0 +1,251 @@
+import React, { createContext, useContext, useState } from 'react'
+import type { Patient, CheckIn, Reminder, Appointment, Alert, Note, FamilyInvite } from '../types'
+import {
+  MOCK_PATIENTS,
+  MOCK_CHECKINS,
+  MOCK_REMINDERS,
+  MOCK_APPOINTMENTS,
+  MOCK_ALERTS,
+  MOCK_NOTES,
+  MOCK_INVITES,
+  MOCK_PATIENT_ACCESS,
+} from '../data/mockData'
+
+interface DataContextValue {
+  // Patients
+  patients: Patient[]
+  addPatient: (p: Omit<Patient, 'id' | 'created_at' | 'updated_at'>) => Patient
+  updatePatient: (id: string, updates: Partial<Patient>) => void
+  deletePatient: (id: string) => void
+  getPatient: (id: string) => Patient | undefined
+  getPatientsForUser: (userId: string, role: string) => Patient[]
+
+  // Check-ins
+  checkIns: CheckIn[]
+  addCheckIn: (ci: Omit<CheckIn, 'id' | 'created_at'>) => CheckIn
+  getTodayCheckIn: (patientId: string) => CheckIn | undefined
+
+  // Reminders
+  reminders: Reminder[]
+  addReminder: (r: Omit<Reminder, 'id' | 'created_at' | 'updated_at'>) => Reminder
+  updateReminder: (id: string, updates: Partial<Reminder>) => void
+  deleteReminder: (id: string) => void
+  getRemindersForPatient: (patientId: string) => Reminder[]
+
+  // Appointments
+  appointments: Appointment[]
+  addAppointment: (a: Omit<Appointment, 'id' | 'created_at' | 'updated_at'>) => Appointment
+  updateAppointment: (id: string, updates: Partial<Appointment>) => void
+  deleteAppointment: (id: string) => void
+  getAppointmentsForPatient: (patientId: string) => Appointment[]
+
+  // Alerts
+  alerts: Alert[]
+  addAlert: (a: Omit<Alert, 'id' | 'created_at'>) => Alert
+  updateAlertStatus: (id: string, status: Alert['status'], note?: string) => void
+  getActiveAlerts: () => Alert[]
+
+  // Notes
+  notes: Note[]
+  addNote: (n: Omit<Note, 'id' | 'created_at' | 'updated_at'>) => Note
+  updateNote: (id: string, updates: Partial<Note>) => void
+  deleteNote: (id: string) => void
+  getNotesForPatient: (patientId: string, visibility?: Note['visibility'][]) => Note[]
+
+  // Invites
+  invites: FamilyInvite[]
+  addInvite: (i: Omit<FamilyInvite, 'id' | 'created_at'>) => FamilyInvite
+}
+
+const DataContext = createContext<DataContextValue | null>(null)
+
+function uid() {
+  return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+}
+
+function now() {
+  return new Date().toISOString()
+}
+
+export function DataProvider({ children }: { children: React.ReactNode }) {
+  const [patients, setPatients] = useState<Patient[]>(MOCK_PATIENTS)
+  const [checkIns, setCheckIns] = useState<CheckIn[]>(MOCK_CHECKINS)
+  const [reminders, setReminders] = useState<Reminder[]>(MOCK_REMINDERS)
+  const [appointments, setAppointments] = useState<Appointment[]>(MOCK_APPOINTMENTS)
+  const [alerts, setAlerts] = useState<Alert[]>(MOCK_ALERTS)
+  const [notes, setNotes] = useState<Note[]>(MOCK_NOTES)
+  const [invites, setInvites] = useState<FamilyInvite[]>(MOCK_INVITES)
+
+  // ── Patients ────────────────────────────────────────────────────────────────
+
+  const addPatient = (p: Omit<Patient, 'id' | 'created_at' | 'updated_at'>) => {
+    const created: Patient = { ...p, id: `p_${uid()}`, created_at: now(), updated_at: now() }
+    setPatients(prev => [...prev, created])
+    return created
+  }
+
+  const updatePatient = (id: string, updates: Partial<Patient>) => {
+    setPatients(prev => prev.map(p => p.id === id ? { ...p, ...updates, updated_at: now() } : p))
+  }
+
+  const deletePatient = (id: string) => {
+    setPatients(prev => prev.filter(p => p.id !== id))
+  }
+
+  const getPatient = (id: string) => patients.find(p => p.id === id)
+
+  const getPatientsForUser = (userId: string, role: string): Patient[] => {
+    if (role === 'admin' || role === 'caretaker') {
+      const accessIds = MOCK_PATIENT_ACCESS
+        .filter(a => a.user_id === userId && a.access_role === 'caretaker')
+        .map(a => a.patient_id)
+      if (accessIds.length === 0) return patients
+      return patients.filter(p => accessIds.includes(p.id))
+    }
+    if (role === 'patient') {
+      const accessIds = MOCK_PATIENT_ACCESS
+        .filter(a => a.user_id === userId && a.access_role === 'patient')
+        .map(a => a.patient_id)
+      return patients.filter(p => accessIds.includes(p.id))
+    }
+    if (role === 'family') {
+      const accessIds = MOCK_PATIENT_ACCESS
+        .filter(a => a.user_id === userId && a.access_role === 'family')
+        .map(a => a.patient_id)
+      return patients.filter(p => accessIds.includes(p.id))
+    }
+    return []
+  }
+
+  // ── Check-Ins ───────────────────────────────────────────────────────────────
+
+  const addCheckIn = (ci: Omit<CheckIn, 'id' | 'created_at'>) => {
+    const created: CheckIn = { ...ci, id: `ci_${uid()}`, created_at: now() }
+    setCheckIns(prev => {
+      const filtered = prev.filter(c => !(c.patient_id === ci.patient_id && c.check_in_date === ci.check_in_date))
+      return [...filtered, created]
+    })
+    if (ci.needs_help) {
+      const patient = patients.find(p => p.id === ci.patient_id)
+      const newAlert: Alert = {
+        id: `al_${uid()}`,
+        patient_id: ci.patient_id,
+        alert_type: 'needs_help',
+        severity: 'urgent',
+        title: `${patient?.full_name ?? 'Patient'} requested help`,
+        message: ci.notes
+          ? `${patient?.full_name ?? 'Patient'} tapped "I need help". Notes: ${ci.notes}`
+          : `${patient?.full_name ?? 'Patient'} tapped "I need help" during check-in.`,
+        status: 'new',
+        created_at: now(),
+      }
+      setAlerts(prev => [newAlert, ...prev])
+    }
+    updatePatient(ci.patient_id, { status: ci.needs_help ? 'needs_help' : ci.status === 'completed' ? 'checked_in' : ci.status as Patient['status'] })
+    return created
+  }
+
+  const getTodayCheckIn = (patientId: string) => {
+    const today = new Date().toISOString().slice(0, 10)
+    return checkIns.find(c => c.patient_id === patientId && c.check_in_date === today)
+  }
+
+  // ── Reminders ───────────────────────────────────────────────────────────────
+
+  const addReminder = (r: Omit<Reminder, 'id' | 'created_at' | 'updated_at'>) => {
+    const created: Reminder = { ...r, id: `r_${uid()}`, created_at: now(), updated_at: now() }
+    setReminders(prev => [...prev, created])
+    return created
+  }
+
+  const updateReminder = (id: string, updates: Partial<Reminder>) => {
+    setReminders(prev => prev.map(r => r.id === id ? { ...r, ...updates, updated_at: now() } : r))
+  }
+
+  const deleteReminder = (id: string) => setReminders(prev => prev.filter(r => r.id !== id))
+
+  const getRemindersForPatient = (patientId: string) =>
+    reminders.filter(r => r.patient_id === patientId)
+
+  // ── Appointments ────────────────────────────────────────────────────────────
+
+  const addAppointment = (a: Omit<Appointment, 'id' | 'created_at' | 'updated_at'>) => {
+    const created: Appointment = { ...a, id: `ap_${uid()}`, created_at: now(), updated_at: now() }
+    setAppointments(prev => [...prev, created])
+    return created
+  }
+
+  const updateAppointment = (id: string, updates: Partial<Appointment>) => {
+    setAppointments(prev => prev.map(a => a.id === id ? { ...a, ...updates, updated_at: now() } : a))
+  }
+
+  const deleteAppointment = (id: string) => setAppointments(prev => prev.filter(a => a.id !== id))
+
+  const getAppointmentsForPatient = (patientId: string) =>
+    appointments.filter(a => a.patient_id === patientId)
+
+  // ── Alerts ──────────────────────────────────────────────────────────────────
+
+  const addAlert = (a: Omit<Alert, 'id' | 'created_at'>) => {
+    const created: Alert = { ...a, id: `al_${uid()}`, created_at: now() }
+    setAlerts(prev => [created, ...prev])
+    return created
+  }
+
+  const updateAlertStatus = (id: string, status: Alert['status']) => {
+    setAlerts(prev => prev.map(a =>
+      a.id === id ? { ...a, status, resolved_at: status === 'resolved' ? now() : a.resolved_at } : a,
+    ))
+  }
+
+  const getActiveAlerts = () => alerts.filter(a => a.status !== 'resolved')
+
+  // ── Notes ───────────────────────────────────────────────────────────────────
+
+  const addNote = (n: Omit<Note, 'id' | 'created_at' | 'updated_at'>) => {
+    const created: Note = { ...n, id: `n_${uid()}`, created_at: now(), updated_at: now() }
+    setNotes(prev => [created, ...prev])
+    return created
+  }
+
+  const updateNote = (id: string, updates: Partial<Note>) => {
+    setNotes(prev => prev.map(n => n.id === id ? { ...n, ...updates, updated_at: now() } : n))
+  }
+
+  const deleteNote = (id: string) => setNotes(prev => prev.filter(n => n.id !== id))
+
+  const getNotesForPatient = (patientId: string, visibility?: Note['visibility'][]) =>
+    notes.filter(n => {
+      if (n.patient_id !== patientId) return false
+      if (visibility && !visibility.includes(n.visibility)) return false
+      return true
+    })
+
+  // ── Invites ─────────────────────────────────────────────────────────────────
+
+  const addInvite = (i: Omit<FamilyInvite, 'id' | 'created_at'>) => {
+    const created: FamilyInvite = { ...i, id: `fi_${uid()}`, created_at: now() }
+    setInvites(prev => [...prev, created])
+    return created
+  }
+
+  return (
+    <DataContext.Provider value={{
+      patients, addPatient, updatePatient, deletePatient, getPatient, getPatientsForUser,
+      checkIns, addCheckIn, getTodayCheckIn,
+      reminders, addReminder, updateReminder, deleteReminder, getRemindersForPatient,
+      appointments, addAppointment, updateAppointment, deleteAppointment, getAppointmentsForPatient,
+      alerts, addAlert, updateAlertStatus, getActiveAlerts,
+      notes, addNote, updateNote, deleteNote, getNotesForPatient,
+      invites, addInvite,
+    }}>
+      {children}
+    </DataContext.Provider>
+  )
+}
+
+export function useData() {
+  const ctx = useContext(DataContext)
+  if (!ctx) throw new Error('useData must be used within DataProvider')
+  return ctx
+}
