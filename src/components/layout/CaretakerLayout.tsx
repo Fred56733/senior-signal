@@ -1,12 +1,13 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Users, Bell, Clock, CalendarDays, FileText,
-  Settings, LogOut, Menu, X, Signal, ChevronDown,
+  Settings, LogOut, Menu, X, Signal, Search,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { GlobalSearch } from '../ui/GlobalSearch'
 
 const NAV = [
   { to: '/caretaker',             icon: LayoutDashboard, label: 'Dashboard',    end: true },
@@ -23,6 +24,15 @@ export function CaretakerLayout() {
   const { getActiveAlerts } = useData()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); setSearchOpen(true) }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [])
 
   const alertCount = getActiveAlerts().filter(a => a.status === 'new').length
 
@@ -43,6 +53,14 @@ export function CaretakerLayout() {
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
+        <button
+          onClick={() => setSearchOpen(true)}
+          className="sidebar-link w-full mb-1 text-slate-400 hover:text-slate-600"
+        >
+          <Search size={18} />
+          <span className="flex-1 text-left">Search</span>
+          <kbd className="text-[10px] font-mono bg-gray-100 border border-gray-200 px-1.5 py-0.5 rounded text-slate-400">⌘K</kbd>
+        </button>
         {NAV.map(({ to, icon: Icon, label, end }) => (
           <NavLink
             key={to}
@@ -84,6 +102,7 @@ export function CaretakerLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-appbg">
+      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex flex-col w-60 flex-shrink-0 bg-white border-r border-gray-100">
         <SidebarContent />

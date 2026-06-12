@@ -1,19 +1,21 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, Users, Bell, Settings, LogOut, Menu, X, Signal, Shield, BarChart2, Trophy,
+  LayoutDashboard, Users, Bell, Settings, LogOut, Menu, X, Signal, Shield, BarChart2, Trophy, Search, ClipboardList,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { GlobalSearch } from '../ui/GlobalSearch'
 
 const NAV = [
   { to: '/admin',            icon: LayoutDashboard, label: 'Overview',   end: true },
   { to: '/admin/caretakers', icon: Shield,          label: 'Caretakers' },
   { to: '/admin/patients',   icon: Users,           label: 'Patients' },
-  { to: '/admin/analytics',   icon: BarChart2, label: 'Analytics' },
-  { to: '/admin/leaderboard', icon: Trophy,   label: 'Leaderboard' },
-  { to: '/admin/alerts',      icon: Bell,     label: 'Alerts' },
+  { to: '/admin/analytics',   icon: BarChart2,    label: 'Analytics' },
+  { to: '/admin/leaderboard', icon: Trophy,      label: 'Leaderboard' },
+  { to: '/admin/audit',       icon: ClipboardList, label: 'Audit Log' },
+  { to: '/admin/alerts',      icon: Bell,        label: 'Alerts' },
   { to: '/admin/settings',   icon: Settings,        label: 'Settings' },
 ]
 
@@ -22,6 +24,15 @@ export function AdminLayout() {
   const { getActiveAlerts } = useData()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); setSearchOpen(true) }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [])
 
   const alertCount = getActiveAlerts().filter(a => a.status === 'new').length
   const handleLogout = () => { logout(); navigate('/') }
@@ -42,6 +53,14 @@ export function AdminLayout() {
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
+        <button
+          onClick={() => setSearchOpen(true)}
+          className="sidebar-link w-full mb-1 text-slate-400 hover:text-slate-600"
+        >
+          <Search size={18} />
+          <span className="flex-1 text-left">Search</span>
+          <kbd className="text-[10px] font-mono bg-gray-100 border border-gray-200 px-1.5 py-0.5 rounded text-slate-400">⌘K</kbd>
+        </button>
         {NAV.map(({ to, icon: Icon, label, end }) => (
           <NavLink
             key={to}
@@ -80,6 +99,7 @@ export function AdminLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-appbg">
+      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       <aside className="hidden lg:flex flex-col w-60 flex-shrink-0 bg-white border-r border-gray-100">
         <SidebarContent />
       </aside>
