@@ -1,12 +1,13 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { LogOut, User, Bell, Shield, ChevronRight, X } from 'lucide-react'
+import { LogOut, User, Bell, Shield, ChevronRight, Trophy, Star } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Modal } from '../../components/ui/Modal'
 import { Toggle } from '../../components/ui/Toggle'
 import { useNotifPrefs } from '../../hooks/useNotifPrefs'
+import { useCaretakerStats } from '../../hooks/useCaretakerStats'
 
 const NOTIF_ITEMS = [
   { key: 'missed_checkin', label: 'Missed check-in alerts',    desc: 'Get notified when a patient misses their check-in' },
@@ -15,9 +16,36 @@ const NOTIF_ITEMS = [
   { key: 'appointments',   label: 'Upcoming appointments',     desc: '24-hour reminder before scheduled appointments' },
 ]
 
+function ScoreRing({ score }: { score: number }) {
+  const deg = Math.round((score / 100) * 360)
+  const color = score >= 75 ? '#16a34a' : score >= 50 ? '#f59e0b' : '#94a3b8'
+  return (
+    <div
+      className="relative flex h-20 w-20 items-center justify-center rounded-full flex-shrink-0"
+      style={{ background: `conic-gradient(${color} ${deg}deg, #e5e7eb ${deg}deg)` }}
+    >
+      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white flex-col">
+        <span className="text-xl font-bold text-navy leading-none">{score}</span>
+        <span className="text-[9px] text-slate-400 uppercase tracking-wide">score</span>
+      </div>
+    </div>
+  )
+}
+
+function StarRow({ value }: { value: number }) {
+  return (
+    <span className="flex gap-0.5">
+      {Array.from({ length: 5 }, (_, i) => (
+        <Star key={i} size={11} className={i < Math.round(value) ? 'text-amber-400 fill-amber-400' : 'text-gray-200 fill-gray-200'} />
+      ))}
+    </span>
+  )
+}
+
 export default function Settings() {
   const { user, logout, updateUser, changePassword } = useAuth()
   const navigate = useNavigate()
+  const stats = useCaretakerStats(user?.id ?? '')
 
   const [name, setName] = useState(user?.full_name ?? '')
   const [phone, setPhone] = useState(user?.phone ?? '')
@@ -83,6 +111,81 @@ export default function Settings() {
           <Button onClick={handleSaveProfile} disabled={!name.trim()}>Save Changes</Button>
           {profileSaved && <span className="text-sm text-green-600">Saved!</span>}
         </div>
+      </div>
+
+      {/* Recognition */}
+      <div className="card space-y-4 bg-gradient-to-br from-brand-50 via-white to-white border-brand-200">
+        <div className="flex items-center gap-2">
+          <Trophy size={16} className="text-amber-500" />
+          <h2 className="font-semibold text-navy">Your Performance</h2>
+          {stats.totalCaretakers > 1 && (
+            <span className="ml-auto text-xs font-semibold text-brand-600 bg-brand-100 px-2 py-0.5 rounded-full">
+              #{stats.rank} of {stats.totalCaretakers}
+            </span>
+          )}
+        </div>
+
+        {/* Score + stats */}
+        <div className="flex items-center gap-5">
+          <ScoreRing score={stats.score} />
+          <div className="space-y-2 flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <StarRow value={stats.avgRating} />
+              <span className="text-sm font-semibold text-navy">
+                {stats.avgRating > 0 ? stats.avgRating : '—'}
+              </span>
+              {stats.totalRatings > 0 && (
+                <span className="text-xs text-slate-400">({stats.totalRatings} review{stats.totalRatings !== 1 ? 's' : ''})</span>
+              )}
+            </div>
+            <div className="flex items-center gap-4 text-xs">
+              <div>
+                <span className="text-slate-500">7d check-ins </span>
+                <span className={`font-bold ${stats.checkInPct >= 75 ? 'text-green-600' : stats.checkInPct >= 50 ? 'text-amber-600' : 'text-red-500'}`}>
+                  {stats.patientsCount > 0 ? `${stats.checkInPct}%` : '—'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500">satisfaction </span>
+                <span className={`font-bold ${(stats.satisfactionPct ?? 0) >= 75 ? 'text-green-600' : (stats.satisfactionPct ?? 0) >= 50 ? 'text-amber-600' : 'text-slate-400'}`}>
+                  {stats.satisfactionPct !== null ? `${stats.satisfactionPct}%` : '—'}
+                </span>
+              </div>
+            </div>
+            {stats.patientsCount > 0 && (
+              <p className="text-xs text-slate-400">
+                {stats.patientsCount} patient{stats.patientsCount !== 1 ? 's' : ''} · {stats.recentNotes} note{stats.recentNotes !== 1 ? 's' : ''} this month
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Achievements */}
+        {stats.badges.length > 0 && (
+          <div className="pt-3 border-t border-brand-100 space-y-2">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Achievements earned</p>
+            <div className="flex flex-wrap gap-1.5">
+              {stats.badges.map(b => (
+                <span key={b} className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white border border-brand-200 text-brand-700 shadow-sm">
+                  {b}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Motivational line */}
+        <p className="text-xs text-slate-500 italic border-t border-brand-100 pt-3">
+          {stats.score >= 80
+            ? 'Excellent work — you\'re performing in the top tier.'
+            : stats.score >= 60
+            ? 'Strong performance this month. Keep it up!'
+            : stats.score >= 40
+            ? 'Good progress. Consistent check-ins will boost your score.'
+            : stats.patientsCount === 0
+            ? 'Add your first patient to start tracking your performance.'
+            : 'Let\'s build some momentum. Regular check-ins make a big difference.'}
+        </p>
       </div>
 
       {/* Notifications */}

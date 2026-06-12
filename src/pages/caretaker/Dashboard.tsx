@@ -2,12 +2,13 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Users, CheckCircle2, AlertTriangle, Bell, Clock, CalendarDays, ArrowRight,
-  Activity, Sparkles, TrendingUp, TrendingDown, Minus,
+  Activity, Sparkles, TrendingUp, TrendingDown, Minus, Trophy,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { useCaretakerStats } from '../../hooks/useCaretakerStats'
 import { timeAgo, formatDate } from '../../utils/helpers'
 import type { Patient } from '../../types'
 
@@ -163,6 +164,7 @@ function AIInsightsPanel({ patients }: { patients: Patient[] }) {
 export default function CaretakerDashboard() {
   const { user } = useAuth()
   const { getPatientsForUser, checkIns, alerts, reminders, appointments } = useData()
+  const stats = useCaretakerStats(user?.id ?? '')
   const navigate = useNavigate()
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
@@ -330,6 +332,33 @@ export default function CaretakerDashboard() {
 
         {/* Right column */}
         <div className="space-y-5">
+          {/* Achievements — only shown when at least one badge earned */}
+          {stats.badges.length > 0 && (
+            <div className="card bg-gradient-to-br from-amber-50 to-white border-amber-200 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <Trophy size={14} className="text-amber-500" />
+                <p className="text-sm font-semibold text-navy">Your Achievements</p>
+                {stats.totalCaretakers > 1 && (
+                  <span className="ml-auto text-[10px] font-semibold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
+                    #{stats.rank} of {stats.totalCaretakers}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {stats.badges.map(b => (
+                  <span key={b} className="text-[11px] font-semibold px-2 py-1 rounded-full bg-white border border-amber-200 text-amber-700">
+                    {b}
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs text-amber-700/70">
+                {stats.badges.length === 1
+                  ? 'You\'ve earned an achievement this period!'
+                  : `You've earned ${stats.badges.length} achievements — great work!`}
+              </p>
+            </div>
+          )}
+
           {/* AI Insights */}
           {myPatients.length > 0 && <AIInsightsPanel patients={myPatients} />}
 
