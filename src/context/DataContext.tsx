@@ -90,7 +90,14 @@ function now() {
 }
 
 function persist<T>(key: string, value: T): void {
-  try { localStorage.setItem(`ss_${key}`, JSON.stringify(value)) } catch {}
+  try {
+    localStorage.setItem(`ss_${key}`, JSON.stringify(value))
+  } catch (err) {
+    // Emit to ErrorContext via custom event — avoids circular dependency
+    window.dispatchEvent(new CustomEvent('ss:error', {
+      detail: { message: `Failed to save data (key: ${key}). Storage may be full. ${err}`, context: 'DataContext.persist' },
+    }))
+  }
 }
 
 function rehydrate<T>(key: string, fallback: T): T {

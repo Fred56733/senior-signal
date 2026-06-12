@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { CheckCircle2, AlertTriangle, Smile, Meh, Frown, Phone, Pill, Calendar, UserCheck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { useError } from '../../context/ErrorContext'
 import { formatDate } from '../../utils/helpers'
 import { RateCaretaker } from './RateCaretaker'
 
@@ -10,6 +11,7 @@ type Step = 'prompt' | 'wellness' | 'done_ok' | 'done_help'
 export default function PatientHome() {
   const { user } = useAuth()
   const { getPatientsForUser, checkIns, getRemindersForPatient, getAppointmentsForPatient, addCheckIn, patientAccess, getAllCaretakers } = useData()
+  const { toast, logError } = useError()
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
   const patient = myPatients[0]
@@ -49,24 +51,32 @@ export default function PatientHome() {
     if (!patient || !user) return
     setSubmitting(true)
     await new Promise(r => setTimeout(r, 600))
-    addCheckIn({
-      patient_id: patient.id,
-      submitted_by: user.id,
-      check_in_date: today,
-      check_in_time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
-      status: help ? 'needs_help' : 'completed',
-      mood: mood || undefined,
-      took_medication: tookMed ?? undefined,
-      needs_help: help,
-      notes: needsContact ? 'Patient requested contact from caregiver.' : undefined,
-    })
-    setSubmitting(false)
-    if (help) {
-      setStep('done_help')
-    } else {
-      setStep('done_ok')
-      setShowCelebration(true)
-      setTimeout(() => setShowCelebration(false), 2000)
+    try {
+      addCheckIn({
+        patient_id: patient.id,
+        submitted_by: user.id,
+        check_in_date: today,
+        check_in_time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+        status: help ? 'needs_help' : 'completed',
+        mood: mood || undefined,
+        took_medication: tookMed ?? undefined,
+        needs_help: help,
+        notes: needsContact ? 'Patient requested contact from caregiver.' : undefined,
+      })
+      if (help) {
+        setStep('done_help')
+        toast('Your caregiver has been alerted.', 'warning')
+      } else {
+        setStep('done_ok')
+        setShowCelebration(true)
+        setTimeout(() => setShowCelebration(false), 2000)
+        toast('Check-in submitted successfully!', 'success')
+      }
+    } catch (err) {
+      logError(err instanceof Error ? err : String(err), 'PatientHome.submitCheckIn')
+      toast('Failed to submit check-in. Please try again.', 'error')
+    } finally {
+      setSubmitting(false)
     }
   }
 

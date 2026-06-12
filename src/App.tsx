@@ -2,6 +2,8 @@ import React, { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider } from './context/DataContext'
+import { ErrorProvider } from './context/ErrorContext'
+import { ErrorBoundary } from './components/ErrorBoundary'
 
 // Layouts
 import { CaretakerLayout } from './components/layout/CaretakerLayout'
@@ -91,7 +93,9 @@ function AppRoutes() {
       {/* Caretaker */}
       <Route path="/caretaker" element={
         <RequireAuth role={['admin', 'caretaker']}>
-          <CaretakerLayout />
+          <ErrorBoundary context="CaretakerPortal">
+            <CaretakerLayout />
+          </ErrorBoundary>
         </RequireAuth>
       }>
         <Route index element={<CaretakerDashboard />} />
@@ -109,7 +113,9 @@ function AppRoutes() {
       {/* Patient */}
       <Route path="/patient" element={
         <RequireAuth role="patient">
-          <PatientLayout />
+          <ErrorBoundary context="PatientPortal">
+            <PatientLayout />
+          </ErrorBoundary>
         </RequireAuth>
       }>
         <Route index element={<PatientHome />} />
@@ -122,7 +128,9 @@ function AppRoutes() {
       {/* Family */}
       <Route path="/family" element={
         <RequireAuth role="family">
-          <FamilyLayout />
+          <ErrorBoundary context="FamilyPortal">
+            <FamilyLayout />
+          </ErrorBoundary>
         </RequireAuth>
       }>
         <Route index element={<FamilyDashboard />} />
@@ -134,7 +142,9 @@ function AppRoutes() {
       {/* Admin */}
       <Route path="/admin" element={
         <RequireAuth role="admin">
-          <AdminLayout />
+          <ErrorBoundary context="AdminPortal">
+            <AdminLayout />
+          </ErrorBoundary>
         </RequireAuth>
       }>
         <Route index element={<AdminDashboard />} />
@@ -156,11 +166,15 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <DataProvider>
-          <AppRoutes />
-        </DataProvider>
-      </AuthProvider>
+      <ErrorProvider>
+        <AuthProvider>
+          <DataProvider>
+            <ErrorBoundary context="App">
+              <AppRoutes />
+            </ErrorBoundary>
+          </DataProvider>
+        </AuthProvider>
+      </ErrorProvider>
     </BrowserRouter>
   )
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Bell } from 'lucide-react'
 import { useData } from '../../context/DataContext'
+import { useError } from '../../context/ErrorContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -9,6 +10,7 @@ import type { AlertStatus } from '../../types'
 
 export default function AdminAlerts() {
   const { alerts, patients, updateAlertStatus } = useData()
+  const { toast } = useError()
   const [filter, setFilter] = useState<AlertStatus | 'all'>('all')
 
   const filtered = alerts
@@ -69,12 +71,12 @@ export default function AdminAlerts() {
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
                     {alert.status === 'new' && (
-                      <Button size="sm" variant="secondary" onClick={() => updateAlertStatus(alert.id, 'in_progress')}>
+                      <Button size="sm" variant="secondary" onClick={() => { updateAlertStatus(alert.id, 'in_progress'); toast('Alert marked in progress', 'info') }}>
                         Start
                       </Button>
                     )}
                     {alert.status !== 'resolved' && (
-                      <Button size="sm" variant="success" leftIcon={<CheckCircle2 size={13} />} onClick={() => updateAlertStatus(alert.id, 'resolved')}>
+                      <Button size="sm" variant="success" leftIcon={<CheckCircle2 size={13} />} onClick={() => { updateAlertStatus(alert.id, 'resolved'); toast('Alert resolved', 'success') }}>
                         Resolve
                       </Button>
                     )}

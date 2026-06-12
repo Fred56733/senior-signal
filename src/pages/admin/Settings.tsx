@@ -1,11 +1,13 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { LogOut, Shield, Bell } from 'lucide-react'
+import { LogOut, Shield, Bell, Bug, ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { useError } from '../../context/ErrorContext'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Toggle } from '../../components/ui/Toggle'
 import { useNotifPrefs } from '../../hooks/useNotifPrefs'
+import { timeAgo } from '../../utils/helpers'
 
 const ORG_KEY = 'ss_org_settings'
 
@@ -27,8 +29,10 @@ const NOTIF_ITEMS = [
 
 export default function AdminSettings() {
   const { user, logout, updateUser } = useAuth()
+  const { errors, clearErrors } = useError()
   const navigate = useNavigate()
   const [name, setName] = useState(user?.full_name ?? '')
+  const [errLogOpen, setErrLogOpen] = useState(false)
   const [profileSaved, setProfileSaved] = useState(false)
 
   const org = loadOrg()
@@ -122,6 +126,65 @@ export default function AdminSettings() {
             <Toggle checked={isOn(item.key)} onChange={() => toggle(item.key)} />
           </div>
         ))}
+      </div>
+
+      {/* Error log */}
+      <div className="card space-y-3">
+        <button
+          className="flex items-center justify-between w-full"
+          onClick={() => setErrLogOpen(o => !o)}
+        >
+          <div className="flex items-center gap-2">
+            <Bug size={16} className={errors.length > 0 ? 'text-red-500' : 'text-slate-400'} />
+            <h2 className="font-semibold text-navy">Error Log</h2>
+            {errors.length > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white">
+                {errors.length}
+              </span>
+            )}
+          </div>
+          {errLogOpen ? <ChevronUp size={16} className="text-slate-400" /> : <ChevronDown size={16} className="text-slate-400" />}
+        </button>
+
+        {errLogOpen && (
+          <div className="space-y-3">
+            <p className="text-xs text-slate-400">
+              Errors are captured automatically — component crashes, storage failures, and unhandled exceptions. Share these with your developer to fix issues.
+            </p>
+            {errors.length === 0 ? (
+              <p className="text-sm text-green-600 font-medium">No errors logged — all clear.</p>
+            ) : (
+              <>
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {errors.slice(0, 50).map(err => (
+                    <div key={err.id} className="bg-red-50 border border-red-100 rounded-btn px-3 py-2.5 space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs font-semibold text-red-700 leading-snug flex-1">{err.message}</p>
+                        <span className="text-[10px] text-slate-400 flex-shrink-0 whitespace-nowrap">{timeAgo(err.timestamp)}</span>
+                      </div>
+                      {err.context && (
+                        <p className="text-[10px] text-red-500 font-mono">{err.context}</p>
+                      )}
+                      {err.stack && (
+                        <pre className="text-[10px] text-slate-400 overflow-auto max-h-16 whitespace-pre-wrap leading-relaxed">
+                          {err.stack.split('\n').slice(0, 4).join('\n')}
+                        </pre>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  leftIcon={<Trash2 size={13} />}
+                  onClick={clearErrors}
+                >
+                  Clear all errors
+                </Button>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="card">
