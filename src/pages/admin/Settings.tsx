@@ -1,20 +1,53 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { LogOut, Shield, Users, Bell } from 'lucide-react'
+import { LogOut, Shield, Bell } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
+import { Toggle } from '../../components/ui/Toggle'
+import { useNotifPrefs } from '../../hooks/useNotifPrefs'
+
+const ORG_KEY = 'ss_org_settings'
+
+function loadOrg() {
+  try {
+    const raw = localStorage.getItem(ORG_KEY)
+    return raw ? JSON.parse(raw) : { orgName: '', supportEmail: '' }
+  } catch {
+    return { orgName: '', supportEmail: '' }
+  }
+}
+
+const NOTIF_ITEMS = [
+  { key: 'urgent_alerts',        label: 'Urgent patient alerts' },
+  { key: 'daily_summary',        label: 'Daily system summary' },
+  { key: 'new_caretaker',        label: 'New caretaker registrations' },
+  { key: 'weekly_report',        label: 'Weekly performance report' },
+]
 
 export default function AdminSettings() {
   const { user, logout, updateUser } = useAuth()
   const navigate = useNavigate()
   const [name, setName] = useState(user?.full_name ?? '')
-  const [saved, setSaved] = useState(false)
+  const [profileSaved, setProfileSaved] = useState(false)
 
-  const handleSave = () => {
+  const org = loadOrg()
+  const [orgName, setOrgName] = useState<string>(org.orgName)
+  const [supportEmail, setSupportEmail] = useState<string>(org.supportEmail)
+  const [orgSaved, setOrgSaved] = useState(false)
+
+  const { isOn, toggle } = useNotifPrefs(user?.id)
+
+  const handleSaveProfile = () => {
     updateUser({ full_name: name })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2500)
+    setProfileSaved(true)
+    setTimeout(() => setProfileSaved(false), 2500)
+  }
+
+  const handleSaveOrg = () => {
+    localStorage.setItem(ORG_KEY, JSON.stringify({ orgName, supportEmail }))
+    setOrgSaved(true)
+    setTimeout(() => setOrgSaved(false), 2500)
   }
 
   return (
@@ -24,6 +57,7 @@ export default function AdminSettings() {
         <h1 className="text-2xl font-bold text-navy">Admin Settings</h1>
       </div>
 
+      {/* Profile */}
       <div className="card space-y-4">
         <h2 className="font-semibold text-navy">Administrator Profile</h2>
         <div className="flex items-center gap-3 py-1">
@@ -38,43 +72,54 @@ export default function AdminSettings() {
         </div>
         <Input label="Display name" value={name} onChange={e => setName(e.target.value)} />
         <div className="flex items-center gap-3">
-          <Button onClick={handleSave} size="sm">Save Changes</Button>
-          {saved && <span className="text-sm text-green-600">Saved!</span>}
+          <Button onClick={handleSaveProfile} size="sm">Save Changes</Button>
+          {profileSaved && <span className="text-sm text-green-600">Saved!</span>}
         </div>
       </div>
 
-      <div className="card space-y-3">
+      {/* Org settings */}
+      <div className="card space-y-4">
         <h2 className="font-semibold text-navy">Organisation Settings</h2>
-        {[
-          { label: 'Organisation name', placeholder: 'Senior Signal Care Network', hint: 'Displayed to all users' },
-          { label: 'Support contact', placeholder: 'support@seniorsignal.com', hint: 'For urgent escalations' },
-        ].map(f => (
-          <div key={f.label} className="space-y-1">
-            <label className="text-sm font-medium text-slate-700">{f.label}</label>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <label className="text-sm font-medium text-slate-700">Organisation name</label>
             <input
               type="text"
-              placeholder={f.placeholder}
+              placeholder="Senior Signal Care Network"
+              value={orgName}
+              onChange={e => setOrgName(e.target.value)}
               className="block w-full rounded-btn border border-gray-200 bg-white px-3 py-2.5 text-sm text-navy focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
-            <p className="text-xs text-slate-400">{f.hint}</p>
+            <p className="text-xs text-slate-400">Displayed to all users</p>
           </div>
-        ))}
+          <div className="space-y-1">
+            <label className="text-sm font-medium text-slate-700">Support contact</label>
+            <input
+              type="email"
+              placeholder="support@seniorsignal.com"
+              value={supportEmail}
+              onChange={e => setSupportEmail(e.target.value)}
+              className="block w-full rounded-btn border border-gray-200 bg-white px-3 py-2.5 text-sm text-navy focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+            <p className="text-xs text-slate-400">For urgent escalations</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button onClick={handleSaveOrg} size="sm">Save Organisation</Button>
+          {orgSaved && <span className="text-sm text-green-600">Saved!</span>}
+        </div>
       </div>
 
-      <div className="card space-y-3">
+      {/* Notifications */}
+      <div className="card space-y-4">
         <div className="flex items-center gap-2">
           <Bell size={16} className="text-brand-600" />
           <h2 className="font-semibold text-navy">Admin Notifications</h2>
         </div>
-        {[
-          'Urgent patient alerts',
-          'Daily system summary',
-          'New caretaker registrations',
-          'Weekly performance report',
-        ].map(item => (
-          <div key={item} className="flex items-center justify-between">
-            <p className="text-sm text-navy">{item}</p>
-            <span className="text-xs text-slate-400 bg-gray-100 px-2 py-0.5 rounded-full">Placeholder</span>
+        {NOTIF_ITEMS.map(item => (
+          <div key={item.key} className="flex items-center justify-between gap-3">
+            <p className="text-sm text-navy">{item.label}</p>
+            <Toggle checked={isOn(item.key)} onChange={() => toggle(item.key)} />
           </div>
         ))}
       </div>

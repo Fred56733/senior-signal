@@ -4,12 +4,22 @@ import { LogOut, User, Bell } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
+import { Toggle } from '../../components/ui/Toggle'
+import { useNotifPrefs } from '../../hooks/useNotifPrefs'
+
+const NOTIF_ITEMS = [
+  { key: 'missed_checkin', label: 'Missed check-in alerts',  desc: 'Notify me when a check-in is missed' },
+  { key: 'needs_help',     label: 'Help requests',           desc: 'Immediate alert when patient requests help' },
+  { key: 'new_updates',    label: 'Caretaker updates',       desc: 'Notify me when new updates are shared' },
+]
 
 export default function FamilySettings() {
   const { user, logout, updateUser } = useAuth()
   const navigate = useNavigate()
   const [name, setName] = useState(user?.full_name ?? '')
   const [saved, setSaved] = useState(false)
+
+  const { isOn, toggle } = useNotifPrefs(user?.id)
 
   const handleSave = () => {
     updateUser({ full_name: name })
@@ -45,22 +55,18 @@ export default function FamilySettings() {
         </div>
       </div>
 
-      <div className="card space-y-3">
+      <div className="card space-y-4">
         <div className="flex items-center gap-2">
           <Bell size={16} className="text-brand-600" />
           <h2 className="font-semibold text-navy">Notifications</h2>
         </div>
-        {[
-          { label: 'Missed check-in alerts', desc: 'Notify me when a check-in is missed' },
-          { label: 'Help requests', desc: 'Immediate alert when patient requests help' },
-          { label: 'Caretaker updates', desc: 'Notify me when new updates are shared' },
-        ].map(item => (
-          <div key={item.label} className="flex items-start justify-between gap-3">
+        {NOTIF_ITEMS.map(item => (
+          <div key={item.key} className="flex items-start justify-between gap-3">
             <div>
               <p className="text-sm font-medium text-navy">{item.label}</p>
               <p className="text-xs text-slate-500">{item.desc}</p>
             </div>
-            <span className="text-xs text-slate-400 bg-gray-100 px-2 py-0.5 rounded-full flex-shrink-0">Placeholder</span>
+            <Toggle checked={isOn(item.key)} onChange={() => toggle(item.key)} />
           </div>
         ))}
       </div>
