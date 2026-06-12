@@ -26,7 +26,7 @@ const VIS_COLORS: Record<Note['visibility'], string> = {
 
 export default function Notes() {
   const { user } = useAuth()
-  const { notes, addNote, deleteNote, getPatientsForUser } = useData()
+  const { addNote, deleteNote, getPatientsForUser, getNotesForPatient } = useData()
   const [modal, setModal] = useState(false)
   const [patientFilter, setPatientFilter] = useState('all')
   const [noteText, setNoteText] = useState('')
@@ -34,8 +34,8 @@ export default function Notes() {
   const [noteVis, setNoteVis] = useState<Note['visibility']>('caretaker_only')
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
-  const myNotes = notes
-    .filter(n => myPatients.some(p => p.id === n.patient_id))
+  const myNotes = myPatients
+    .flatMap(p => getNotesForPatient(p.id, undefined, user?.id))
     .filter(n => patientFilter === 'all' || n.patient_id === patientFilter)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
 

@@ -26,7 +26,7 @@ export default function AdminCaretakers() {
   const navigate = useNavigate()
   const [selectedCaretaker, setSelectedCaretaker] = useState<string | null>(null)
 
-  const caretakers = getAllCaretakers().filter(u => u.role === 'caretaker')
+  const caretakers = getAllCaretakers()
 
   const selectedCT = caretakers.find(c => c.id === selectedCaretaker)
   const selectedRatings = selectedCaretaker ? getRatingsForCaretaker(selectedCaretaker) : []

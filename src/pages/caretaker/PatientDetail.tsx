@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Navigate } from 'react-router-dom'
 import {
   ChevronLeft, Phone, Calendar, User, AlertTriangle, CheckCircle2,
   Clock, FileText, Heart, Users, Plus, Pencil, Trash2,
@@ -32,7 +32,7 @@ export default function PatientDetail() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const {
-    getPatient, checkIns, getRemindersForPatient, getAppointmentsForPatient,
+    getPatient, getPatientsForUser, checkIns, getRemindersForPatient, getAppointmentsForPatient,
     getNotesForPatient, invites, addNote, deleteNote, addInvite,
   } = useData()
 
@@ -55,12 +55,20 @@ export default function PatientDetail() {
     )
   }
 
+  // Caretakers must be assigned to this patient; admins bypass the check
+  if (user && user.role !== 'admin') {
+    const assignedPatients = getPatientsForUser(user.id, user.role)
+    if (!assignedPatients.some(p => p.id === patient.id)) {
+      return <Navigate to="/caretaker/patients" replace />
+    }
+  }
+
   const patientCheckIns = checkIns.filter(c => c.patient_id === patient.id)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
   const patientReminders = getRemindersForPatient(patient.id).filter(r => r.status === 'active')
   const patientAppointments = getAppointmentsForPatient(patient.id)
     .sort((a, b) => a.appointment_date.localeCompare(b.appointment_date))
-  const patientNotes = getNotesForPatient(patient.id)
+  const patientNotes = getNotesForPatient(patient.id, undefined, user?.id)
   const patientInvites = invites.filter(i => i.patient_id === patient.id)
 
   const handleAddNote = () => {

@@ -55,7 +55,7 @@ interface DataContextValue {
   addNote: (n: Omit<Note, 'id' | 'created_at' | 'updated_at'>) => Note
   updateNote: (id: string, updates: Partial<Note>) => void
   deleteNote: (id: string) => void
-  getNotesForPatient: (patientId: string, visibility?: Note['visibility'][]) => Note[]
+  getNotesForPatient: (patientId: string, visibility?: Note['visibility'][], forUserId?: string) => Note[]
 
   // Invites
   invites: FamilyInvite[]
@@ -162,7 +162,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       const accessIds = patientAccess
         .filter(a => a.user_id === userId && a.access_role === 'caretaker')
         .map(a => a.patient_id)
-      if (accessIds.length === 0) return patients
+      if (accessIds.length === 0) return []
       return patients.filter(p => accessIds.includes(p.id))
     }
     if (role === 'patient') {
@@ -279,10 +279,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const deleteNote = (id: string) => setNotes(prev => prev.filter(n => n.id !== id))
 
-  const getNotesForPatient = (patientId: string, visibility?: Note['visibility'][]) =>
+  const getNotesForPatient = (patientId: string, visibility?: Note['visibility'][], forUserId?: string) =>
     notes.filter(n => {
       if (n.patient_id !== patientId) return false
       if (visibility && !visibility.includes(n.visibility)) return false
+      // private notes are only visible to their author
+      if (n.visibility === 'private' && forUserId && n.created_by !== forUserId) return false
       return true
     })
 
