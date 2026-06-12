@@ -1,16 +1,38 @@
-import React from 'react'
-import { CheckCircle2, Clock, AlertTriangle, CalendarDays, Phone, TrendingUp } from 'lucide-react'
+import React, { useState } from 'react'
+import { CheckCircle2, AlertTriangle, CalendarDays, Phone, TrendingUp, MessageSquare, Send } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
 import { formatDate, timeAgo } from '../../utils/helpers'
 
 export default function FamilyDashboard() {
   const { user } = useAuth()
-  const { getPatientsForUser, checkIns, alerts, getAppointmentsForPatient, getNotesForPatient } = useData()
+  const { getPatientsForUser, checkIns, alerts, getAppointmentsForPatient, getNotesForPatient, addAlert } = useData()
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
   const today = new Date().toISOString().slice(0, 10)
+
+  const [msgPatient, setMsgPatient] = useState<string | null>(null)
+  const [msgText, setMsgText] = useState('')
+  const [msgSent, setMsgSent] = useState<string | null>(null)
+
+  const sendMessage = (patientId: string, patientName: string) => {
+    if (!msgText.trim() || !user) return
+    addAlert({
+      patient_id: patientId,
+      alert_type: 'family_message',
+      severity: 'low',
+      title: `Message from family: ${user.full_name}`,
+      message: msgText.trim(),
+      status: 'new',
+      created_by: user.id,
+    })
+    setMsgText('')
+    setMsgPatient(null)
+    setMsgSent(patientId)
+    setTimeout(() => setMsgSent(null), 3000)
+  }
 
   return (
     <div className="space-y-5">
@@ -173,6 +195,42 @@ export default function FamilyDashboard() {
                   </div>
                 )
               })()}
+
+              {/* Message caretaker */}
+              <div className="card">
+                <div className="flex items-center gap-2 mb-3">
+                  <MessageSquare size={15} className="text-brand-500" />
+                  <h3 className="font-semibold text-navy">Message Caretaker</h3>
+                </div>
+                {msgSent === patient.id ? (
+                  <p className="text-sm text-green-600 flex items-center gap-2">
+                    <CheckCircle2 size={14} /> Message sent to the care team.
+                  </p>
+                ) : msgPatient === patient.id ? (
+                  <div className="space-y-3">
+                    <textarea
+                      value={msgText}
+                      onChange={e => setMsgText(e.target.value)}
+                      placeholder={`Leave a message for ${patient.first_name}'s caretaker…`}
+                      rows={3}
+                      className="w-full text-sm border border-gray-200 rounded-btn px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+                    />
+                    <div className="flex gap-2 justify-end">
+                      <Button size="sm" variant="secondary" onClick={() => { setMsgPatient(null); setMsgText('') }}>Cancel</Button>
+                      <Button size="sm" leftIcon={<Send size={13} />} onClick={() => sendMessage(patient.id, patient.first_name)} disabled={!msgText.trim()}>
+                        Send
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setMsgPatient(patient.id)}
+                    className="w-full flex items-center gap-2 px-4 py-2.5 border border-dashed border-brand-300 rounded-btn text-sm text-brand-600 hover:bg-brand-50 transition-colors"
+                  >
+                    <MessageSquare size={14} /> Leave a message for the care team
+                  </button>
+                )}
+              </div>
 
               {/* Caretaker updates */}
               {familyNotes.length > 0 && (

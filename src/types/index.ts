@@ -17,6 +17,7 @@ export type ReminderStatus = 'active' | 'completed' | 'skipped' | 'inactive'
 export type RepeatFrequency = 'once' | 'daily' | 'weekly' | 'monthly' | 'custom'
 
 export type NoteVisibility = 'private' | 'caretaker_only' | 'family_visible' | 'patient_visible'
+export type NoteType = 'general' | 'handover' | 'incident'
 
 export type CheckInStatus = 'completed' | 'pending' | 'missed' | 'needs_help'
 
@@ -152,6 +153,7 @@ export interface Note {
   created_by: string
   note_text: string
   visibility: NoteVisibility
+  note_type?: NoteType
   created_at: string
   updated_at: string
 }

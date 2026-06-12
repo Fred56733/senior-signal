@@ -1,16 +1,15 @@
-import React, { useState, useEffect } from 'react'
-import { CheckCircle2, AlertTriangle, Smile, Meh, Frown, Phone, Pill, Calendar, ChevronRight } from 'lucide-react'
+import React, { useState } from 'react'
+import { CheckCircle2, AlertTriangle, Smile, Meh, Frown, Phone, Pill, Calendar, UserCheck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { formatDate } from '../../utils/helpers'
 import { RateCaretaker } from './RateCaretaker'
-import type { CheckIn } from '../../types'
 
 type Step = 'prompt' | 'wellness' | 'done_ok' | 'done_help'
 
 export default function PatientHome() {
   const { user } = useAuth()
-  const { getPatientsForUser, checkIns, getRemindersForPatient, getAppointmentsForPatient, addCheckIn } = useData()
+  const { getPatientsForUser, checkIns, getRemindersForPatient, getAppointmentsForPatient, addCheckIn, patientAccess, getAllCaretakers } = useData()
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
   const patient = myPatients[0]
@@ -28,6 +27,15 @@ export default function PatientHome() {
   const [needsContact, setNeedsContact] = useState<boolean | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [showCelebration, setShowCelebration] = useState(false)
+
+  // Find assigned caretaker
+  const allCaretakers = getAllCaretakers()
+  const myCaretaker = patient
+    ? (() => {
+        const ctId = patientAccess.find(a => a.patient_id === patient.id && a.access_role === 'caretaker')?.user_id
+        return ctId ? allCaretakers.find(u => u.id === ctId) : undefined
+      })()
+    : undefined
 
   const todayReminders = patient ? getRemindersForPatient(patient.id).filter(r => r.status === 'active').slice(0, 4) : []
   const upcomingAppts = patient
@@ -305,6 +313,29 @@ export default function PatientHome() {
           >
             <Phone size={20} /> {patient.emergency_contact_phone}
           </a>
+        </div>
+      )}
+
+      {/* Care Team */}
+      {myCaretaker && (
+        <div className="bg-white rounded-card shadow-card border border-brand-100 p-5">
+          <h3 className="font-bold text-navy text-base mb-3 flex items-center gap-2">
+            <UserCheck size={16} className="text-brand-500" /> Your Care Team
+          </h3>
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-brand-700 font-bold text-lg flex-shrink-0">
+              {myCaretaker.full_name.charAt(0)}
+            </div>
+            <div>
+              <p className="font-bold text-navy text-lg">{myCaretaker.full_name}</p>
+              <p className="text-slate-500">{myCaretaker.email}</p>
+              {myCaretaker.phone && (
+                <a href={`tel:${myCaretaker.phone}`} className="text-brand-600 font-semibold text-sm mt-0.5 block">
+                  {myCaretaker.phone}
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { AlertTriangle, CheckCircle2, Clock, Bell } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, Bell, MessageSquare } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
@@ -78,6 +78,7 @@ export default function Alerts() {
             const patient = myPatients.find(p => p.id === alert.patient_id)
             return (
               <div key={alert.id} className={`card border-l-4 ${
+                alert.alert_type === 'family_message' ? 'border-l-purple-400 bg-purple-50/30' :
                 alert.severity === 'urgent' ? 'border-l-red-500' :
                 alert.severity === 'high' ? 'border-l-red-400' :
                 alert.severity === 'medium' ? 'border-l-amber-400' :
@@ -85,7 +86,10 @@ export default function Alerts() {
               }`}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <AlertTriangle size={18} className={`flex-shrink-0 mt-0.5 ${SEVERITY_ICON[alert.severity]}`} />
+                    {alert.alert_type === 'family_message'
+                      ? <MessageSquare size={18} className="flex-shrink-0 mt-0.5 text-purple-500" />
+                      : <AlertTriangle size={18} className={`flex-shrink-0 mt-0.5 ${SEVERITY_ICON[alert.severity]}`} />
+                    }
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-medium text-navy text-sm">{alert.title}</p>

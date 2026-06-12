@@ -1,12 +1,13 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, UserCheck } from 'lucide-react'
+import { Search, UserCheck, Download } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Modal } from '../../components/ui/Modal'
 import { timeAgo } from '../../utils/helpers'
+import { exportCsv } from '../../utils/exportCsv'
 
 export default function AdminPatients() {
   const {
@@ -21,6 +22,29 @@ export default function AdminPatients() {
 
   const getCaretakerForPatient = (patientId: string) =>
     caretakers.find(ct => getCaretakerPatients(ct.id).some(p => p.id === patientId))
+
+  const handleExport = () => {
+    exportCsv(
+      patients.map(p => ({
+        Name: p.full_name,
+        Age: p.age,
+        Status: p.status,
+        Caretaker: getCaretakerForPatient(p.id)?.full_name ?? 'Unassigned',
+        Conditions: p.conditions ?? '',
+        Medications: p.medications ?? '',
+        Allergies: p.allergies ?? '',
+        Phone: p.phone ?? '',
+        Email: p.email ?? '',
+        'Emergency Contact': p.emergency_contact_name,
+        'Emergency Phone': p.emergency_contact_phone,
+        'Primary Doctor': p.primary_doctor ?? '',
+        'Preferred Hospital': p.preferred_hospital ?? '',
+        'Date of Birth': p.date_of_birth,
+        'Created At': p.created_at.slice(0, 10),
+      })),
+      `senior-signal-patients-${new Date().toISOString().slice(0, 10)}.csv`,
+    )
+  }
 
   const getLastCheckIn = (patientId: string) =>
     checkIns
@@ -70,7 +94,10 @@ export default function AdminPatients() {
           <h1 className="text-2xl font-bold text-navy">All Patients</h1>
           <p className="text-sm text-slate-500">{patients.length} patients in the system</p>
         </div>
-        <Button onClick={() => navigate('/caretaker/patients/add')}>Add Patient</Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" leftIcon={<Download size={14} />} onClick={handleExport}>Export CSV</Button>
+          <Button onClick={() => navigate('/caretaker/patients/add')}>Add Patient</Button>
+        </div>
       </div>
 
       <Input

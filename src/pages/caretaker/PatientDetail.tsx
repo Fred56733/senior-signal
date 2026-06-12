@@ -13,7 +13,7 @@ import { Input, Textarea } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { formatDate, timeAgo, capitalize } from '../../utils/helpers'
-import type { Note } from '../../types'
+import type { Note, NoteType } from '../../types'
 
 type Tab = 'overview' | 'checkins' | 'reminders' | 'appointments' | 'notes' | 'care' | 'family'
 
@@ -41,6 +41,7 @@ export default function PatientDetail() {
   const [inviteModal, setInviteModal] = useState(false)
   const [noteText, setNoteText] = useState('')
   const [noteVis, setNoteVis] = useState<Note['visibility']>('caretaker_only')
+  const [noteType, setNoteType] = useState<NoteType>('general')
   const [inviteEmail, setInviteEmail] = useState('')
   const [createdInviteLink, setCreatedInviteLink] = useState<string | null>(null)
   const [linkCopied, setLinkCopied] = useState(false)
@@ -73,9 +74,10 @@ export default function PatientDetail() {
 
   const handleAddNote = () => {
     if (!noteText.trim() || !user) return
-    addNote({ patient_id: patient.id, created_by: user.id, note_text: noteText.trim(), visibility: noteVis })
+    addNote({ patient_id: patient.id, created_by: user.id, note_text: noteText.trim(), visibility: noteVis, note_type: noteType })
     setNoteText('')
     setNoteVis('caretaker_only')
+    setNoteType('general')
     setNoteModal(false)
   }
 
@@ -387,71 +389,143 @@ export default function PatientDetail() {
         )}
 
         {/* Notes */}
-        {tab === 'notes' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-navy">Notes</h2>
-              <Button size="sm" leftIcon={<Plus size={14} />} onClick={() => setNoteModal(true)}>
-                Add Note
-              </Button>
+        {tab === 'notes' && (() => {
+          const handoverNotes = patientNotes.filter(n => n.note_type === 'handover')
+          const incidentNotes = patientNotes.filter(n => n.note_type === 'incident')
+          const generalNotes  = patientNotes.filter(n => !n.note_type || n.note_type === 'general')
+
+          const NoteCard = ({ note }: { note: typeof patientNotes[0] }) => (
+            <div className={`card ${note.note_type === 'handover' ? 'border-amber-200 bg-amber-50/40' : note.note_type === 'incident' ? 'border-red-200 bg-red-50/30' : ''}`}>
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm text-slate-700 flex-1">{note.note_text}</p>
+                <button onClick={() => deleteNote(note.id)} className="text-slate-300 hover:text-red-400 flex-shrink-0">
+                  <Trash2 size={14} />
+                </button>
+              </div>
+              <div className="flex items-center gap-2 mt-2 text-xs flex-wrap">
+                <span className="text-slate-400">{timeAgo(note.created_at)}</span>
+                <span className={`px-2 py-0.5 rounded-full ${
+                  note.visibility === 'private' ? 'bg-gray-100 text-gray-500' :
+                  note.visibility === 'family_visible' ? 'bg-green-50 text-green-600' :
+                  note.visibility === 'patient_visible' ? 'bg-purple-50 text-purple-600' :
+                  'bg-blue-50 text-blue-600'
+                }`}>
+                  {note.visibility === 'caretaker_only' ? 'Caretaker only' :
+                   note.visibility === 'family_visible' ? 'Family visible' :
+                   note.visibility === 'patient_visible' ? 'Patient visible' : 'Private'}
+                </span>
+              </div>
             </div>
-            {patientNotes.length === 0 ? (
-              <EmptyState icon={<FileText size={22} />} title="No notes yet." />
-            ) : (
-              patientNotes.map(note => (
-                <div key={note.id} className="card">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-sm text-slate-700 flex-1">{note.note_text}</p>
+          )
+
+          return (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-navy">Notes</h2>
+                <Button size="sm" leftIcon={<Plus size={14} />} onClick={() => { setNoteType('general'); setNoteModal(true) }}>
+                  Add Note
+                </Button>
+              </div>
+
+              {/* Handover notes section */}
+              {handoverNotes.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="h-2 w-2 rounded-full bg-amber-400" />
+                    <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide">Shift Handover</p>
                     <button
-                      onClick={() => deleteNote(note.id)}
-                      className="text-slate-300 hover:text-red-400 flex-shrink-0"
+                      onClick={() => { setNoteType('handover'); setNoteVis('caretaker_only'); setNoteModal(true) }}
+                      className="ml-auto text-xs text-amber-600 hover:text-amber-800 flex items-center gap-1"
                     >
-                      <Trash2 size={14} />
+                      <Plus size={12} /> Add handover
                     </button>
                   </div>
-                  <div className="flex items-center gap-3 mt-2 text-xs text-slate-400">
-                    <span>{timeAgo(note.created_at)}</span>
-                    <span className={`px-2 py-0.5 rounded-full ${
-                      note.visibility === 'private' ? 'bg-gray-100 text-gray-500' :
-                      note.visibility === 'family_visible' ? 'bg-green-50 text-green-600' :
-                      'bg-blue-50 text-blue-600'
-                    }`}>
-                      {note.visibility === 'caretaker_only' ? 'Caretaker only' :
-                       note.visibility === 'family_visible' ? 'Family visible' :
-                       note.visibility === 'patient_visible' ? 'Patient visible' : 'Private'}
-                    </span>
+                  <div className="space-y-2">
+                    {handoverNotes.map(n => <NoteCard key={n.id} note={n} />)}
                   </div>
                 </div>
-              ))
-            )}
-            <Modal open={noteModal} onClose={() => setNoteModal(false)} title="Add Note" size="sm">
-              <div className="space-y-4">
-                <Textarea
-                  label="Note"
-                  value={noteText}
-                  onChange={e => setNoteText(e.target.value)}
-                  placeholder="Write your note here…"
-                  rows={4}
-                />
-                <Select
-                  label="Visibility"
-                  value={noteVis}
-                  onChange={e => setNoteVis(e.target.value as Note['visibility'])}
-                  options={[
-                    { value: 'caretaker_only', label: 'Caretaker only' },
-                    { value: 'family_visible', label: 'Visible to family' },
-                    { value: 'patient_visible', label: 'Visible to patient' },
-                    { value: 'private', label: 'Private' },
-                  ]}
-                />
-                <div className="flex gap-2 justify-end">
-                  <Button variant="secondary" onClick={() => setNoteModal(false)}>Cancel</Button>
-                  <Button onClick={handleAddNote} disabled={!noteText.trim()}>Save Note</Button>
+              )}
+
+              {/* Incident notes */}
+              {incidentNotes.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="h-2 w-2 rounded-full bg-red-400" />
+                    <p className="text-xs font-semibold text-red-700 uppercase tracking-wide">Incidents</p>
+                  </div>
+                  <div className="space-y-2">
+                    {incidentNotes.map(n => <NoteCard key={n.id} note={n} />)}
+                  </div>
                 </div>
-              </div>
-            </Modal>
-          </div>
-        )}
+              )}
+
+              {/* Quick handover prompt if none exist */}
+              {handoverNotes.length === 0 && (
+                <button
+                  onClick={() => { setNoteType('handover'); setNoteVis('caretaker_only'); setNoteModal(true) }}
+                  className="w-full flex items-center gap-2 px-4 py-3 border border-dashed border-amber-300 rounded-btn text-sm text-amber-600 hover:bg-amber-50 transition-colors"
+                >
+                  <Plus size={14} /> Add shift handover note
+                </button>
+              )}
+
+              {/* General notes */}
+              {generalNotes.length === 0 && handoverNotes.length === 0 && incidentNotes.length === 0 ? (
+                <EmptyState icon={<FileText size={22} />} title="No notes yet." />
+              ) : generalNotes.length > 0 && (
+                <div>
+                  {(handoverNotes.length > 0 || incidentNotes.length > 0) && (
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">General Notes</p>
+                  )}
+                  <div className="space-y-2">
+                    {generalNotes.map(n => <NoteCard key={n.id} note={n} />)}
+                  </div>
+                </div>
+              )}
+
+              <Modal open={noteModal} onClose={() => setNoteModal(false)} title="Add Note" size="sm">
+                <div className="space-y-4">
+                  <Select
+                    label="Note type"
+                    value={noteType}
+                    onChange={e => setNoteType(e.target.value as NoteType)}
+                    options={[
+                      { value: 'general',  label: 'General note' },
+                      { value: 'handover', label: 'Shift handover' },
+                      { value: 'incident', label: 'Incident report' },
+                    ]}
+                  />
+                  <Textarea
+                    label="Note"
+                    value={noteText}
+                    onChange={e => setNoteText(e.target.value)}
+                    placeholder={
+                      noteType === 'handover' ? 'Summarise patient status for the incoming shift…' :
+                      noteType === 'incident' ? 'Describe what happened and actions taken…' :
+                      'Write your observation or update…'
+                    }
+                    rows={4}
+                  />
+                  <Select
+                    label="Visibility"
+                    value={noteVis}
+                    onChange={e => setNoteVis(e.target.value as Note['visibility'])}
+                    options={[
+                      { value: 'caretaker_only', label: 'Caretaker only' },
+                      { value: 'family_visible',  label: 'Visible to family' },
+                      { value: 'patient_visible', label: 'Visible to patient' },
+                      { value: 'private',         label: 'Private' },
+                    ]}
+                  />
+                  <div className="flex gap-2 justify-end">
+                    <Button variant="secondary" onClick={() => setNoteModal(false)}>Cancel</Button>
+                    <Button onClick={handleAddNote} disabled={!noteText.trim()}>Save Note</Button>
+                  </div>
+                </div>
+              </Modal>
+            </div>
+          )
+        })()}
 
         {/* Care Info */}
         {tab === 'care' && (
