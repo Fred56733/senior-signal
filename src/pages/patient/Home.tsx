@@ -1,11 +1,11 @@
-import React, { useState } from 'react'
-import { CheckCircle2, AlertTriangle, Smile, Meh, Frown, Phone } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { CheckCircle2, AlertTriangle, Smile, Meh, Frown, Phone, Pill, Calendar, ChevronRight } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { formatDate } from '../../utils/helpers'
 import type { CheckIn } from '../../types'
 
-type Step = 'prompt' | 'wellness' | 'done'
+type Step = 'prompt' | 'wellness' | 'done_ok' | 'done_help'
 
 export default function PatientHome() {
   const { user } = useAuth()
@@ -15,33 +15,31 @@ export default function PatientHome() {
   const patient = myPatients[0]
 
   const today = new Date().toISOString().slice(0, 10)
-  const todayCI = patient ? checkIns.find(c => c.patient_id === patient.id && c.check_in_date === today && c.status !== 'pending') : undefined
+  const todayCI = patient
+    ? checkIns.find(c => c.patient_id === patient.id && c.check_in_date === today && c.status !== 'pending')
+    : undefined
 
-  const [step, setStep] = useState<Step>(todayCI ? 'done' : 'prompt')
-  const [needsHelp, setNeedsHelp] = useState(false)
+  const [step, setStep] = useState<Step>(
+    todayCI ? (todayCI.needs_help ? 'done_help' : 'done_ok') : 'prompt',
+  )
   const [mood, setMood] = useState<'good' | 'okay' | 'not_great' | ''>('')
   const [tookMed, setTookMed] = useState<boolean | null>(null)
   const [needsContact, setNeedsContact] = useState<boolean | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [showCelebration, setShowCelebration] = useState(false)
 
-  const todayReminders = patient ? getRemindersForPatient(patient.id).filter(r => r.status === 'active').slice(0, 3) : []
-  const upcomingAppt = patient ? getAppointmentsForPatient(patient.id)
-    .filter(a => a.appointment_date >= today)
-    .sort((a, b) => a.appointment_date.localeCompare(b.appointment_date))[0] : undefined
-
-  const handleCheckIn = (help: boolean) => {
-    setNeedsHelp(help)
-    if (help) {
-      submitCheckIn(help)
-    } else {
-      setStep('wellness')
-    }
-  }
+  const todayReminders = patient ? getRemindersForPatient(patient.id).filter(r => r.status === 'active').slice(0, 4) : []
+  const upcomingAppts = patient
+    ? getAppointmentsForPatient(patient.id)
+        .filter(a => a.appointment_date >= today)
+        .sort((a, b) => a.appointment_date.localeCompare(b.appointment_date))
+        .slice(0, 2)
+    : []
 
   const submitCheckIn = async (help: boolean) => {
     if (!patient || !user) return
     setSubmitting(true)
-    await new Promise(r => setTimeout(r, 500))
+    await new Promise(r => setTimeout(r, 600))
     addCheckIn({
       patient_id: patient.id,
       submitted_by: user.id,
@@ -54,81 +52,109 @@ export default function PatientHome() {
       notes: needsContact ? 'Patient requested contact from caregiver.' : undefined,
     })
     setSubmitting(false)
-    setStep('done')
+    if (help) {
+      setStep('done_help')
+    } else {
+      setStep('done_ok')
+      setShowCelebration(true)
+      setTimeout(() => setShowCelebration(false), 2000)
+    }
   }
+
+  const handleIAmOkay = () => setStep('wellness')
+  const handleNeedHelp = () => submitCheckIn(true)
 
   if (!patient) {
     return (
       <div className="px-5 py-12 text-center">
-        <p className="text-slate-500">No patient profile found. Please contact your caregiver.</p>
+        <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 text-slate-400 mb-4">
+          <AlertTriangle size={24} />
+        </div>
+        <p className="text-slate-500">No patient profile found.</p>
+        <p className="text-sm text-slate-400 mt-1">Please contact your caregiver to get set up.</p>
       </div>
     )
   }
 
   return (
-    <div className="px-4 py-6 max-w-lg mx-auto space-y-5">
+    <div className="px-4 py-6 max-w-lg mx-auto space-y-4">
+      {/* Celebration overlay */}
+      {showCelebration && (
+        <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center">
+          <div className="text-center animate-bounce">
+            <div className="text-6xl">🎉</div>
+          </div>
+        </div>
+      )}
+
       {/* Greeting */}
-      <div className="text-center pt-2">
-        <h1 className="text-3xl font-bold text-navy">
-          Hi, {patient.first_name}.
+      <div className="text-center pb-2">
+        <h1 className="text-3xl font-bold text-navy leading-tight">
+          Hi, {patient.first_name}! 👋
         </h1>
-        <p className="text-lg text-slate-500 mt-1">How are you today?</p>
-        <p className="text-sm text-slate-400 mt-0.5">
+        <p className="text-slate-500 text-lg mt-1">How are you today?</p>
+        <p className="text-sm text-slate-400 mt-1">
           {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
         </p>
       </div>
 
-      {/* Check-in card */}
+      {/* ── Step: Prompt ── */}
       {step === 'prompt' && (
-        <div className="card-md text-center space-y-5">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-100 text-brand-600 mx-auto">
-            <CheckCircle2 size={32} />
-          </div>
+        <div className="bg-white rounded-card shadow-card-md border border-gray-100 p-6 text-center space-y-5">
           <div>
+            <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-brand-100 text-brand-600 mb-3">
+              <CheckCircle2 size={32} />
+            </div>
             <h2 className="text-xl font-bold text-navy">Daily Check-In</h2>
-            <p className="text-slate-500 mt-1">Tap a button to let your caregiver know how you're doing.</p>
+            <p className="text-slate-500 mt-1">Let your caregiver know how you're doing today.</p>
           </div>
+
           <div className="space-y-3">
             <button
-              onClick={() => handleCheckIn(false)}
+              onClick={handleIAmOkay}
               disabled={submitting}
-              className="w-full py-5 px-6 bg-green-600 hover:bg-green-700 text-white text-xl font-bold rounded-card transition-colors disabled:opacity-60 active:scale-95"
+              className="w-full py-6 px-6 rounded-card text-white font-bold text-xl transition-all duration-150 disabled:opacity-50 active:scale-95 shadow-md hover:shadow-lg"
+              style={{ background: 'linear-gradient(135deg, #16a34a, #22c55e)' }}
             >
-              ✓ I'm okay
+              ✓  I'm okay
             </button>
             <button
-              onClick={() => handleCheckIn(true)}
+              onClick={handleNeedHelp}
               disabled={submitting}
-              className="w-full py-4 px-6 bg-red-500 hover:bg-red-600 text-white text-lg font-semibold rounded-card transition-colors disabled:opacity-60 active:scale-95"
+              className="w-full py-4 px-6 rounded-card font-semibold text-lg transition-all duration-150 disabled:opacity-50 active:scale-95 border-2 border-red-200 text-red-600 hover:bg-red-50"
             >
-              I need help
+              {submitting ? 'Sending…' : '🆘  I need help'}
             </button>
           </div>
         </div>
       )}
 
+      {/* ── Step: Wellness ── */}
       {step === 'wellness' && (
-        <div className="card-md space-y-5">
-          <h2 className="text-xl font-bold text-navy text-center">A few quick questions</h2>
+        <div className="bg-white rounded-card shadow-card-md border border-gray-100 p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-navy">A few quick questions</h2>
+            <span className="text-xs text-slate-400">Optional</span>
+          </div>
 
           {/* Mood */}
           <div>
-            <p className="text-base font-medium text-navy mb-3">How are you feeling today?</p>
+            <p className="font-semibold text-navy mb-3 text-lg">How are you feeling?</p>
             <div className="flex gap-3">
               {([
-                { val: 'good', icon: Smile, label: 'Good', color: 'text-green-600 bg-green-50 border-green-200' },
-                { val: 'okay', icon: Meh, label: 'Okay', color: 'text-amber-600 bg-amber-50 border-amber-200' },
-                { val: 'not_great', icon: Frown, label: 'Not great', color: 'text-red-500 bg-red-50 border-red-200' },
-              ] as const).map(({ val, icon: Icon, label, color }) => (
+                { val: 'good',     icon: Smile,  label: 'Good',     bg: 'bg-green-50',  border: 'border-green-400', text: 'text-green-700' },
+                { val: 'okay',     icon: Meh,    label: 'Okay',     bg: 'bg-amber-50',  border: 'border-amber-400', text: 'text-amber-700' },
+                { val: 'not_great',icon: Frown,  label: 'Not great',bg: 'bg-red-50',    border: 'border-red-400',   text: 'text-red-700' },
+              ] as const).map(({ val, icon: Icon, label, bg, border, text }) => (
                 <button
                   key={val}
-                  onClick={() => setMood(val)}
+                  onClick={() => setMood(mood === val ? '' : val)}
                   className={`flex-1 flex flex-col items-center gap-2 py-4 rounded-card border-2 transition-all ${
-                    mood === val ? `border-current ring-2 ring-offset-1 ${color}` : `border-gray-200 text-slate-500 hover:bg-gray-50`
+                    mood === val ? `${bg} ${border} ${text} scale-105` : `border-gray-200 text-slate-400 hover:border-gray-300`
                   }`}
                 >
-                  <Icon size={28} />
-                  <span className="text-sm font-medium">{label}</span>
+                  <Icon size={30} />
+                  <span className="text-sm font-semibold">{label}</span>
                 </button>
               ))}
             </div>
@@ -136,16 +162,14 @@ export default function PatientHome() {
 
           {/* Medication */}
           <div>
-            <p className="text-base font-medium text-navy mb-3">Did you take your medication today?</p>
+            <p className="font-semibold text-navy mb-3 text-lg">Did you take your medication?</p>
             <div className="flex gap-3">
-              {[{ val: true, label: 'Yes' }, { val: false, label: 'No' }].map(({ val, label }) => (
+              {[{ val: true, label: 'Yes ✓', cls: 'bg-green-50 border-green-400 text-green-700' }, { val: false, label: 'Not yet', cls: 'bg-red-50 border-red-300 text-red-600' }].map(({ val, label, cls }) => (
                 <button
                   key={String(val)}
-                  onClick={() => setTookMed(val)}
-                  className={`flex-1 py-3 rounded-card border-2 text-base font-semibold transition-all ${
-                    tookMed === val
-                      ? 'border-brand-500 bg-brand-50 text-brand-700'
-                      : 'border-gray-200 text-slate-500 hover:bg-gray-50'
+                  onClick={() => setTookMed(tookMed === val ? null : val)}
+                  className={`flex-1 py-4 rounded-card border-2 text-base font-semibold transition-all ${
+                    tookMed === val ? `${cls} scale-105` : 'border-gray-200 text-slate-500 hover:border-gray-300'
                   }`}
                 >
                   {label}
@@ -156,16 +180,14 @@ export default function PatientHome() {
 
           {/* Contact */}
           <div>
-            <p className="text-base font-medium text-navy mb-3">Would you like your caregiver to contact you?</p>
+            <p className="font-semibold text-navy mb-3 text-lg">Would you like your caregiver to call you?</p>
             <div className="flex gap-3">
               {[{ val: true, label: 'Yes please' }, { val: false, label: 'No thanks' }].map(({ val, label }) => (
                 <button
                   key={String(val)}
-                  onClick={() => setNeedsContact(val)}
-                  className={`flex-1 py-3 rounded-card border-2 text-base font-semibold transition-all ${
-                    needsContact === val
-                      ? 'border-brand-500 bg-brand-50 text-brand-700'
-                      : 'border-gray-200 text-slate-500 hover:bg-gray-50'
+                  onClick={() => setNeedsContact(needsContact === val ? null : val)}
+                  className={`flex-1 py-4 rounded-card border-2 text-base font-semibold transition-all ${
+                    needsContact === val ? 'border-brand-500 bg-brand-50 text-brand-700 scale-105' : 'border-gray-200 text-slate-500 hover:border-gray-300'
                   }`}
                 >
                   {label}
@@ -174,53 +196,72 @@ export default function PatientHome() {
             </div>
           </div>
 
+          {/* Submit */}
           <button
             onClick={() => submitCheckIn(false)}
             disabled={submitting}
-            className="w-full py-4 bg-brand-600 hover:bg-brand-700 text-white text-lg font-bold rounded-card transition-colors disabled:opacity-60"
+            className="w-full py-4 rounded-card text-white font-bold text-lg transition-all disabled:opacity-50 active:scale-95"
+            style={{ background: submitting ? '#94a3b8' : 'linear-gradient(135deg, #2563eb, #3b82f6)' }}
           >
-            {submitting ? 'Submitting…' : 'Submit Check-In'}
+            {submitting ? 'Submitting…' : 'Submit Check-In →'}
           </button>
+
           <button
             onClick={() => submitCheckIn(false)}
-            className="w-full text-sm text-slate-400 hover:text-slate-600"
+            className="w-full text-sm text-slate-400 hover:text-slate-600 py-1"
           >
-            Skip and submit
+            Skip questions and submit
           </button>
         </div>
       )}
 
-      {step === 'done' && (
-        <div className="card-md text-center space-y-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600 mx-auto">
-            <CheckCircle2 size={32} />
+      {/* ── Done: Okay ── */}
+      {step === 'done_ok' && (
+        <div className="bg-white rounded-card shadow-card-md border border-gray-100 p-6 text-center space-y-3">
+          <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600 text-3xl">
+            ✓
           </div>
-          {needsHelp ? (
-            <>
-              <h2 className="text-xl font-bold text-navy">Help is on the way.</h2>
-              <p className="text-slate-500">Your caregiver has been notified. Someone will be in touch with you shortly.</p>
-            </>
-          ) : (
-            <>
-              <h2 className="text-xl font-bold text-navy">Thanks for checking in!</h2>
-              <p className="text-slate-500">Your caregiver has been updated. Have a great day.</p>
-            </>
-          )}
+          <h2 className="text-2xl font-bold text-navy">Thanks for checking in!</h2>
+          <p className="text-slate-500 text-lg">Your caregiver has been updated. Have a wonderful day.</p>
+          <div className="mt-2 pt-3 border-t border-gray-100">
+            <p className="text-sm text-slate-400">
+              Checked in at {new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ── Done: Needs help ── */}
+      {step === 'done_help' && (
+        <div className="bg-red-50 border border-red-200 rounded-card shadow-card-md p-6 text-center space-y-3">
+          <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-3xl">
+            🆘
+          </div>
+          <h2 className="text-2xl font-bold text-navy">Help is on the way.</h2>
+          <p className="text-red-700 text-lg">Your caregiver has been notified and will be in touch shortly.</p>
+          <p className="text-sm text-red-500 mt-2">
+            If this is a medical emergency, please call 911.
+          </p>
         </div>
       )}
 
       {/* Reminders */}
       {todayReminders.length > 0 && (
-        <div className="card">
-          <h3 className="font-semibold text-navy mb-3 text-lg">Today's Reminders</h3>
+        <div className="bg-white rounded-card shadow-card border border-gray-100 p-5">
+          <h3 className="font-bold text-navy text-lg mb-3 flex items-center gap-2">
+            <Pill size={18} className="text-amber-500" /> Today's Reminders
+          </h3>
           <div className="space-y-2">
             {todayReminders.map(r => (
-              <div key={r.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-btn">
-                <div className="h-8 w-8 flex items-center justify-center rounded-full bg-amber-100 text-amber-600 flex-shrink-0">
-                  <span className="text-base">💊</span>
+              <div key={r.id} className="flex items-center gap-3 p-3 bg-amber-50 rounded-btn">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white border border-amber-200 text-xl flex-shrink-0">
+                  {r.reminder_type === 'medication' ? '💊' :
+                   r.reminder_type === 'hydration' ? '💧' :
+                   r.reminder_type === 'exercise' ? '🚶' :
+                   r.reminder_type === 'meal' ? '🍽️' : '✅'}
                 </div>
-                <div>
-                  <p className="font-medium text-navy">{r.title}</p>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-navy">{r.title}</p>
                   <p className="text-sm text-slate-500">{r.time}</p>
                 </div>
               </div>
@@ -229,30 +270,45 @@ export default function PatientHome() {
         </div>
       )}
 
-      {/* Upcoming appointment */}
-      {upcomingAppt && (
-        <div className="card border-l-4 border-l-brand-400">
-          <h3 className="font-semibold text-navy mb-2 text-lg">Upcoming Appointment</h3>
-          <p className="font-medium text-navy">{upcomingAppt.title}</p>
-          {upcomingAppt.doctor_name && <p className="text-slate-500">{upcomingAppt.doctor_name}</p>}
-          <p className="text-brand-600 font-semibold mt-1">
-            {formatDate(upcomingAppt.appointment_date)} at {upcomingAppt.appointment_time}
-          </p>
+      {/* Upcoming appointments */}
+      {upcomingAppts.length > 0 && (
+        <div className="bg-white rounded-card shadow-card border border-gray-100 p-5">
+          <h3 className="font-bold text-navy text-lg mb-3 flex items-center gap-2">
+            <Calendar size={18} className="text-brand-500" /> Upcoming
+          </h3>
+          {upcomingAppts.map(a => (
+            <div key={a.id} className="p-3 bg-brand-50 rounded-btn border border-brand-100">
+              <p className="font-bold text-navy text-lg">{a.title}</p>
+              {a.doctor_name && <p className="text-slate-500">{a.doctor_name}</p>}
+              <p className="text-brand-700 font-semibold mt-1">
+                {formatDate(a.appointment_date)} · {a.appointment_time}
+              </p>
+              {a.transportation_needed && (
+                <p className="text-amber-600 text-sm mt-1">🚗 Transportation arranged</p>
+              )}
+            </div>
+          ))}
         </div>
       )}
 
       {/* Emergency contact */}
       {patient.emergency_contact_name && (
-        <div className="card bg-red-50 border-red-200">
-          <h3 className="font-semibold text-red-800 mb-2 flex items-center gap-2">
+        <div className="bg-white rounded-card shadow-card border border-red-100 p-5">
+          <h3 className="font-bold text-red-700 text-base mb-3 flex items-center gap-2">
             <Phone size={16} /> Emergency Contact
           </h3>
-          <p className="font-medium text-navy">{patient.emergency_contact_name}</p>
-          <a href={`tel:${patient.emergency_contact_phone}`} className="text-red-600 font-semibold text-lg">
-            {patient.emergency_contact_phone}
+          <p className="font-bold text-navy text-xl">{patient.emergency_contact_name}</p>
+          <a
+            href={`tel:${patient.emergency_contact_phone}`}
+            className="mt-2 flex items-center justify-center gap-2 w-full py-3.5 bg-red-500 hover:bg-red-600 text-white font-bold rounded-card text-lg transition-colors active:scale-95"
+          >
+            <Phone size={20} /> {patient.emergency_contact_phone}
           </a>
         </div>
       )}
+
+      {/* Bottom spacing for nav */}
+      <div className="h-4" />
     </div>
   )
 }
