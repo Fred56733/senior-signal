@@ -3,6 +3,7 @@ import { CheckCircle2, AlertTriangle, Smile, Meh, Frown, Phone, Pill, Calendar, 
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { formatDate } from '../../utils/helpers'
+import { RateCaretaker } from './RateCaretaker'
 import type { CheckIn } from '../../types'
 
 type Step = 'prompt' | 'wellness' | 'done_ok' | 'done_help'
@@ -306,6 +307,9 @@ export default function PatientHome() {
           </a>
         </div>
       )}
+
+      {/* Rate caretaker */}
+      {step === 'done_ok' && <RateCaretaker patientId={patient.id} />}
 
       {/* Bottom spacing for nav */}
       <div className="h-4" />

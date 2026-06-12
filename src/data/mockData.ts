@@ -1,5 +1,5 @@
 import type {
-  User, Patient, CheckIn, Reminder, Appointment, Alert, Note, FamilyInvite, PatientAccess,
+  User, Patient, CheckIn, Reminder, Appointment, Alert, Note, FamilyInvite, PatientAccess, CareRating,
 } from '../types'
 
 // ─── Users ───────────────────────────────────────────────────────────────────
@@ -77,6 +77,24 @@ export const MOCK_USERS: User[] = [
     created_at: '2024-01-01T00:00:00Z',
     updated_at: '2024-01-01T00:00:00Z',
   },
+  {
+    id: 'u9',
+    full_name: 'Demo Admin',
+    email: 'admin@demo.com',
+    role: 'admin',
+    phone: '(555) 000-0004',
+    created_at: '2024-01-01T00:00:00Z',
+    updated_at: '2024-01-01T00:00:00Z',
+  },
+  {
+    id: 'u10',
+    full_name: 'Marcus Webb',
+    email: 'marcus@seniorsignal.com',
+    role: 'caretaker',
+    phone: '(555) 345-2200',
+    created_at: '2024-02-01T00:00:00Z',
+    updated_at: '2024-02-01T00:00:00Z',
+  },
 ]
 
 // ─── Demo credentials ────────────────────────────────────────────────────────
@@ -85,11 +103,13 @@ export const DEMO_ACCOUNTS: Record<string, { userId: string; password: string }>
   'caretaker@demo.com':        { userId: 'u6', password: 'demo1234' },
   'patient@demo.com':          { userId: 'u7', password: 'demo1234' },
   'family@demo.com':           { userId: 'u8', password: 'demo1234' },
+  'admin@demo.com':            { userId: 'u9', password: 'demo1234' },
   'sarah@seniorsignal.com':    { userId: 'u1', password: 'demo1234' },
   'robert@example.com':        { userId: 'u2', password: 'demo1234' },
   'helen@example.com':         { userId: 'u3', password: 'demo1234' },
   'frank@example.com':         { userId: 'u4', password: 'demo1234' },
   'susan@example.com':         { userId: 'u5', password: 'demo1234' },
+  'marcus@seniorsignal.com':   { userId: 'u10', password: 'demo1234' },
 }
 
 // ─── Patients ─────────────────────────────────────────────────────────────────
@@ -231,6 +251,8 @@ export const MOCK_PATIENT_ACCESS: PatientAccess[] = [
   { id: 'a9', patient_id: 'p_demo', user_id: 'u6', access_role: 'caretaker', permissions: ['full'], created_at: '2024-01-01T00:00:00Z' },
   { id: 'a10', patient_id: 'p_demo', user_id: 'u7', access_role: 'patient', permissions: ['self'], created_at: '2024-01-01T00:00:00Z' },
   { id: 'a11', patient_id: 'p_demo', user_id: 'u8', access_role: 'family', permissions: ['view', 'alerts'], created_at: '2024-01-01T00:00:00Z' },
+  { id: 'a12', patient_id: 'p3', user_id: 'u10', access_role: 'caretaker', permissions: ['full'], created_at: '2024-02-10T10:00:00Z' },
+  { id: 'a13', patient_id: 'p4', user_id: 'u10', access_role: 'caretaker', permissions: ['full'], created_at: '2024-03-05T10:00:00Z' },
 ]
 
 // ─── Check-Ins ────────────────────────────────────────────────────────────────
@@ -642,6 +664,15 @@ export const MOCK_NOTES: Note[] = [
     created_at: '2024-06-08T11:00:00Z',
     updated_at: '2024-06-08T11:00:00Z',
   },
+]
+
+// ─── Care Ratings ────────────────────────────────────────────────────────────
+
+export const MOCK_RATINGS: CareRating[] = [
+  { id: 'cr1', patient_id: 'p1', caretaker_id: 'u1', rating: 5, comment: 'Sarah is wonderful. Always patient and thorough.', created_at: '2024-06-10T10:00:00Z' },
+  { id: 'cr2', patient_id: 'p2', caretaker_id: 'u1', rating: 4, comment: 'Very responsive when I need help.', created_at: '2024-06-08T14:00:00Z' },
+  { id: 'cr3', patient_id: 'p3', caretaker_id: 'u1', rating: 5, comment: 'Frank appreciates the consistent check-ins.', created_at: '2024-06-05T09:00:00Z' },
+  { id: 'cr4', patient_id: 'p4', caretaker_id: 'u1', rating: 4, comment: 'Eleanor says she feels well cared for.', created_at: '2024-06-01T11:00:00Z' },
 ]
 
 // ─── Family Invites ───────────────────────────────────────────────────────────

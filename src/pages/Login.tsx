@@ -25,14 +25,15 @@ export default function Login() {
     const stored = localStorage.getItem('ss_auth_user')
     if (stored) {
       const user = JSON.parse(stored)
-      if (user.role === 'caretaker' || user.role === 'admin') navigate('/caretaker')
+      if (user.role === 'admin') navigate('/admin')
+      else if (user.role === 'caretaker') navigate('/caretaker')
       else if (user.role === 'patient') navigate('/patient')
       else if (user.role === 'family') navigate('/family')
       else navigate('/')
     }
   }
 
-  const fillDemo = (role: 'caretaker' | 'patient' | 'family') => {
+  const fillDemo = (role: 'caretaker' | 'patient' | 'family' | 'admin') => {
     setEmail(`${role}@demo.com`)
     setPassword('demo1234')
     setError('')
@@ -114,7 +115,7 @@ export default function Login() {
         <div className="mt-4 card">
           <p className="text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wide">Quick demo access</p>
           <div className="flex flex-col gap-2">
-            {(['caretaker', 'patient', 'family'] as const).map(role => (
+            {(['admin', 'caretaker', 'patient', 'family'] as const).map(role => (
               <button
                 key={role}
                 onClick={() => fillDemo(role)}

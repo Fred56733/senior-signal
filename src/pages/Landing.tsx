@@ -89,8 +89,9 @@ export default function Landing() {
       <section className="max-w-3xl mx-auto px-5 mb-12">
         <div className="bg-brand-50 border border-brand-200 rounded-card p-5">
           <p className="text-sm font-semibold text-brand-700 mb-2">Demo accounts</p>
-          <div className="grid sm:grid-cols-3 gap-2 text-sm text-slate-600">
+          <div className="grid sm:grid-cols-4 gap-2 text-sm text-slate-600">
             {[
+              { label: 'Admin', email: 'admin@demo.com' },
               { label: 'Caretaker', email: 'caretaker@demo.com' },
               { label: 'Patient', email: 'patient@demo.com' },
               { label: 'Family', email: 'family@demo.com' },

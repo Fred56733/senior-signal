@@ -12,6 +12,7 @@ const ROLES: RoleOption[] = [
   { value: 'caretaker', label: 'I am a caregiver',     desc: 'Manage patients, set reminders, view alerts', icon: <Stethoscope size={18} /> },
   { value: 'patient',   label: 'I am a patient',       desc: 'Check in daily and view my care information', icon: <Heart size={18} /> },
   { value: 'family',    label: 'I am a family member', desc: 'Stay updated on my loved one\'s well-being',  icon: <Users size={18} /> },
+  { value: 'admin',     label: 'I am an administrator',desc: 'Manage the whole organisation and team',       icon: <Users size={18} /> },
 ]
 
 export default function Signup() {
@@ -41,7 +42,8 @@ export default function Signup() {
 
     if (!result.ok) { setError(result.error ?? 'Signup failed. Please try again.'); return }
 
-    if (role === 'caretaker' || role === 'admin') navigate('/caretaker')
+    if (role === 'admin') navigate('/admin')
+    else if (role === 'caretaker') navigate('/caretaker')
     else if (role === 'patient') navigate('/patient')
     else if (role === 'family') navigate('/family')
     else navigate('/')

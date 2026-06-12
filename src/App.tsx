@@ -7,6 +7,7 @@ import { DataProvider } from './context/DataContext'
 import { CaretakerLayout } from './components/layout/CaretakerLayout'
 import { PatientLayout } from './components/layout/PatientLayout'
 import { FamilyLayout } from './components/layout/FamilyLayout'
+import { AdminLayout } from './components/layout/AdminLayout'
 
 // Public pages
 import Landing from './pages/Landing'
@@ -37,6 +38,13 @@ import FamilyUpdates from './pages/family/Updates'
 import FamilyAlerts from './pages/family/Alerts'
 import FamilySettings from './pages/family/Settings'
 
+// Admin pages
+import AdminDashboard from './pages/admin/Dashboard'
+import AdminCaretakers from './pages/admin/Caretakers'
+import AdminPatients from './pages/admin/Patients'
+import AdminAlerts from './pages/admin/Alerts'
+import AdminSettings from './pages/admin/Settings'
+
 // ── Route guards ──────────────────────────────────────────────────────────────
 
 function RequireAuth({ children, role }: { children: React.ReactNode; role?: string | string[] }) {
@@ -54,7 +62,8 @@ function RedirectIfAuthed({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth()
   if (isLoading) return null
   if (user) {
-    if (user.role === 'caretaker' || user.role === 'admin') return <Navigate to="/caretaker" replace />
+    if (user.role === 'admin') return <Navigate to="/admin" replace />
+    if (user.role === 'caretaker') return <Navigate to="/caretaker" replace />
     if (user.role === 'patient') return <Navigate to="/patient" replace />
     if (user.role === 'family') return <Navigate to="/family" replace />
   }
@@ -111,6 +120,19 @@ function AppRoutes() {
         <Route path="updates" element={<FamilyUpdates />} />
         <Route path="alerts" element={<FamilyAlerts />} />
         <Route path="settings" element={<FamilySettings />} />
+      </Route>
+
+      {/* Admin */}
+      <Route path="/admin" element={
+        <RequireAuth role="admin">
+          <AdminLayout />
+        </RequireAuth>
+      }>
+        <Route index element={<AdminDashboard />} />
+        <Route path="caretakers" element={<AdminCaretakers />} />
+        <Route path="patients" element={<AdminPatients />} />
+        <Route path="alerts" element={<AdminAlerts />} />
+        <Route path="settings" element={<AdminSettings />} />
       </Route>
 
       {/* Fallback */}

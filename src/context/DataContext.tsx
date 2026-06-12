@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState } from 'react'
-import type { Patient, CheckIn, Reminder, Appointment, Alert, Note, FamilyInvite } from '../types'
+import type { Patient, CheckIn, Reminder, Appointment, Alert, Note, FamilyInvite, CareRating } from '../types'
 import {
   MOCK_PATIENTS,
   MOCK_CHECKINS,
@@ -9,6 +9,8 @@ import {
   MOCK_NOTES,
   MOCK_INVITES,
   MOCK_PATIENT_ACCESS,
+  MOCK_RATINGS,
+  MOCK_USERS,
 } from '../data/mockData'
 
 interface DataContextValue {
@@ -55,6 +57,16 @@ interface DataContextValue {
   // Invites
   invites: FamilyInvite[]
   addInvite: (i: Omit<FamilyInvite, 'id' | 'created_at'>) => FamilyInvite
+
+  // Ratings
+  ratings: CareRating[]
+  addRating: (r: Omit<CareRating, 'id' | 'created_at'>) => CareRating
+  getRatingsForCaretaker: (caretakerId: string) => CareRating[]
+  getAvgRating: (caretakerId: string) => number
+
+  // Admin helpers
+  getAllCaretakers: () => typeof MOCK_USERS
+  getCaretakerPatients: (caretakerId: string) => Patient[]
 }
 
 const DataContext = createContext<DataContextValue | null>(null)
@@ -75,6 +87,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [alerts, setAlerts] = useState<Alert[]>(MOCK_ALERTS)
   const [notes, setNotes] = useState<Note[]>(MOCK_NOTES)
   const [invites, setInvites] = useState<FamilyInvite[]>(MOCK_INVITES)
+  const [ratings, setRatings] = useState<CareRating[]>(MOCK_RATINGS)
 
   // ── Patients ────────────────────────────────────────────────────────────────
 
@@ -95,7 +108,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const getPatient = (id: string) => patients.find(p => p.id === id)
 
   const getPatientsForUser = (userId: string, role: string): Patient[] => {
-    if (role === 'admin' || role === 'caretaker') {
+    if (role === 'admin') return patients
+    if (role === 'caretaker') {
       const accessIds = MOCK_PATIENT_ACCESS
         .filter(a => a.user_id === userId && a.access_role === 'caretaker')
         .map(a => a.patient_id)
@@ -229,6 +243,38 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return created
   }
 
+  // ── Ratings ─────────────────────────────────────────────────────────────────
+
+  const addRating = (r: Omit<CareRating, 'id' | 'created_at'>) => {
+    const created: CareRating = { ...r, id: `cr_${uid()}`, created_at: now() }
+    setRatings(prev => {
+      const filtered = prev.filter(x => !(x.patient_id === r.patient_id && x.caretaker_id === r.caretaker_id))
+      return [...filtered, created]
+    })
+    return created
+  }
+
+  const getRatingsForCaretaker = (caretakerId: string) =>
+    ratings.filter(r => r.caretaker_id === caretakerId)
+
+  const getAvgRating = (caretakerId: string) => {
+    const rs = getRatingsForCaretaker(caretakerId)
+    if (rs.length === 0) return 0
+    return Math.round((rs.reduce((s, r) => s + r.rating, 0) / rs.length) * 10) / 10
+  }
+
+  // ── Admin helpers ────────────────────────────────────────────────────────────
+
+  const getAllCaretakers = () =>
+    MOCK_USERS.filter(u => u.role === 'caretaker' || u.role === 'admin')
+
+  const getCaretakerPatients = (caretakerId: string) => {
+    const patientIds = MOCK_PATIENT_ACCESS
+      .filter(a => a.user_id === caretakerId && a.access_role === 'caretaker')
+      .map(a => a.patient_id)
+    return patients.filter(p => patientIds.includes(p.id))
+  }
+
   return (
     <DataContext.Provider value={{
       patients, addPatient, updatePatient, deletePatient, getPatient, getPatientsForUser,
@@ -238,6 +284,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       alerts, addAlert, updateAlertStatus, getActiveAlerts,
       notes, addNote, updateNote, deleteNote, getNotesForPatient,
       invites, addInvite,
+      ratings, addRating, getRatingsForCaretaker, getAvgRating,
+      getAllCaretakers, getCaretakerPatients,
     }}>
       {children}
     </DataContext.Provider>
