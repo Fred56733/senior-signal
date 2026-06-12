@@ -1,0 +1,132 @@
+import React, { useState } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import { Signal, Mail, Lock, Eye, EyeOff } from 'lucide-react'
+import { Button } from '../components/ui/Button'
+import { Input } from '../components/ui/Input'
+import { useAuth } from '../context/AuthContext'
+
+export default function Login() {
+  const navigate = useNavigate()
+  const { login } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPass, setShowPass] = useState(false)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    if (!email.trim() || !password) { setError('Please enter your email and password.'); return }
+    setLoading(true)
+    const result = await login(email.trim(), password)
+    setLoading(false)
+    if (!result.ok) { setError(result.error ?? 'Login failed.'); return }
+    const stored = localStorage.getItem('ss_auth_user')
+    if (stored) {
+      const user = JSON.parse(stored)
+      if (user.role === 'caretaker' || user.role === 'admin') navigate('/caretaker')
+      else if (user.role === 'patient') navigate('/patient')
+      else if (user.role === 'family') navigate('/family')
+      else navigate('/')
+    }
+  }
+
+  const fillDemo = (role: 'caretaker' | 'patient' | 'family') => {
+    setEmail(`${role}@demo.com`)
+    setPassword('demo1234')
+    setError('')
+  }
+
+  return (
+    <div className="min-h-screen bg-appbg flex flex-col items-center justify-center px-4 py-12">
+      {/* Back to home */}
+      <Link to="/" className="flex items-center gap-2 mb-8 text-slate-500 hover:text-slate-700 text-sm">
+        <Signal size={16} className="text-brand-600" />
+        <span className="font-semibold text-navy">Senior Signal</span>
+      </Link>
+
+      <div className="w-full max-w-sm">
+        <div className="card-md">
+          <h1 className="text-2xl font-bold text-navy mb-1">Welcome back</h1>
+          <p className="text-sm text-slate-500 mb-6">Sign in to your account</p>
+
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-btn px-4 py-3 mb-4">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
+              label="Email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              leftIcon={<Mail size={15} />}
+              autoComplete="email"
+            />
+            <div className="space-y-1">
+              <div className="relative">
+                <Input
+                  label="Password"
+                  type={showPass ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  leftIcon={<Lock size={15} />}
+                  autoComplete="current-password"
+                />
+              </div>
+              <div className="flex justify-end mt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowPass(v => !v)}
+                  className="text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1"
+                >
+                  {showPass ? <EyeOff size={12} /> : <Eye size={12} />}
+                  {showPass ? 'Hide' : 'Show'} password
+                </button>
+              </div>
+            </div>
+
+            <Button type="submit" fullWidth loading={loading} size="lg" className="mt-2">
+              Sign in
+            </Button>
+          </form>
+
+          <div className="mt-4 text-center">
+            <button className="text-xs text-slate-400 hover:text-brand-600">
+              Forgot your password?
+            </button>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-gray-100 text-center">
+            <p className="text-sm text-slate-500">
+              Don&apos;t have an account?{' '}
+              <Link to="/signup" className="text-brand-600 font-medium hover:underline">Create one</Link>
+            </p>
+          </div>
+        </div>
+
+        {/* Demo logins */}
+        <div className="mt-4 card">
+          <p className="text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wide">Quick demo access</p>
+          <div className="flex flex-col gap-2">
+            {(['caretaker', 'patient', 'family'] as const).map(role => (
+              <button
+                key={role}
+                onClick={() => fillDemo(role)}
+                className="text-left px-3 py-2 rounded-btn bg-gray-50 hover:bg-brand-50 text-sm transition-colors"
+              >
+                <span className="font-medium text-navy capitalize">{role}</span>
+                <span className="text-slate-400 ml-2 text-xs">{role}@demo.com</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
