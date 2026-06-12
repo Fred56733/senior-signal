@@ -19,6 +19,7 @@ import InviteAccept from './pages/InviteAccept'
 
 // Caretaker pages
 import CaretakerDashboard from './pages/caretaker/Dashboard'
+import Schedule from './pages/caretaker/Schedule'
 import Patients from './pages/caretaker/Patients'
 import AddPatient from './pages/caretaker/AddPatient'
 import PatientDetail from './pages/caretaker/PatientDetail'
@@ -100,6 +101,7 @@ function AppRoutes() {
         </RequireAuth>
       }>
         <Route index element={<CaretakerDashboard />} />
+        <Route path="schedule" element={<Schedule />} />
         <Route path="patients" element={<Patients />} />
         <Route path="patients/add" element={<AddPatient />} />
         <Route path="patients/:id" element={<PatientDetail />} />

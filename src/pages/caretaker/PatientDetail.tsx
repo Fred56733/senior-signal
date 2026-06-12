@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useAuth } from '../../context/AuthContext'
+import { useError } from '../../context/ErrorContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
@@ -36,6 +37,7 @@ export default function PatientDetail() {
     getNotesForPatient, invites, addNote, deleteNote, addInvite,
   } = useData()
 
+  const { toast } = useError()
   const [tab, setTab] = useState<Tab>('overview')
   const [noteModal, setNoteModal] = useState(false)
   const [inviteModal, setInviteModal] = useState(false)
@@ -75,6 +77,7 @@ export default function PatientDetail() {
   const handleAddNote = () => {
     if (!noteText.trim() || !user) return
     addNote({ patient_id: patient.id, created_by: user.id, note_text: noteText.trim(), visibility: noteVis, note_type: noteType })
+    toast('Note saved.', 'success')
     setNoteText('')
     setNoteVis('caretaker_only')
     setNoteType('general')
@@ -357,36 +360,69 @@ export default function PatientDetail() {
         )}
 
         {/* Appointments */}
-        {tab === 'appointments' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-navy">Appointments</h2>
-              <Button size="sm" leftIcon={<Plus size={14} />} onClick={() => navigate('/caretaker/appointments')}>
-                Add Appointment
-              </Button>
-            </div>
-            {patientAppointments.length === 0 ? (
-              <EmptyState icon={<Calendar size={22} />} title="No appointments scheduled." />
-            ) : (
-              patientAppointments.map(a => (
-                <div key={a.id} className="card">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium text-navy">{a.title}</p>
-                      {a.doctor_name && <p className="text-sm text-slate-500">{a.doctor_name}</p>}
-                      {a.location && <p className="text-xs text-slate-400">{a.location}</p>}
-                      <p className="text-sm text-slate-600 mt-1">{formatDate(a.appointment_date)} at {a.appointment_time}</p>
-                    </div>
-                    {a.transportation_needed && (
-                      <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full flex-shrink-0">Transport needed</span>
+        {tab === 'appointments' && (() => {
+          const today2 = new Date().toISOString().slice(0, 10)
+          const upcomingAppts = patientAppointments.filter(a => a.appointment_date >= today2)
+          const pastAppts = [...patientAppointments].filter(a => a.appointment_date < today2).reverse()
+
+          const ApptCard = ({ a, dim }: { a: typeof patientAppointments[0]; dim?: boolean }) => (
+            <div key={a.id} className={`card transition-opacity ${dim ? 'opacity-60' : ''}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-medium text-navy">{a.title}</p>
+                    {a.rsvp_status && (
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wide ${
+                        a.rsvp_status === 'confirmed' ? 'bg-green-100 text-green-700' :
+                        a.rsvp_status === 'declined'  ? 'bg-red-100 text-red-700' :
+                        'bg-amber-100 text-amber-700'
+                      }`}>
+                        Family {a.rsvp_status}
+                      </span>
                     )}
                   </div>
-                  {a.notes && <p className="text-xs text-slate-500 mt-2 italic">"{a.notes}"</p>}
+                  {a.doctor_name && <p className="text-sm text-slate-500 mt-0.5">{a.doctor_name}</p>}
+                  {a.location && <p className="text-xs text-slate-400">{a.location}</p>}
+                  <p className="text-sm text-slate-600 mt-1">{formatDate(a.appointment_date)} at {a.appointment_time}</p>
                 </div>
-              ))
-            )}
-          </div>
-        )}
+                {a.transportation_needed && (
+                  <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full flex-shrink-0">Transport</span>
+                )}
+              </div>
+              {a.notes && <p className="text-xs text-slate-500 mt-2 italic">"{a.notes}"</p>}
+            </div>
+          )
+
+          return (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-navy">Appointments</h2>
+                <Button size="sm" leftIcon={<Plus size={14} />} onClick={() => navigate('/caretaker/appointments')}>
+                  Add Appointment
+                </Button>
+              </div>
+
+              {patientAppointments.length === 0 ? (
+                <EmptyState icon={<Calendar size={22} />} title="No appointments scheduled." />
+              ) : (
+                <>
+                  {upcomingAppts.length > 0 && (
+                    <div className="space-y-3">
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Upcoming</p>
+                      {upcomingAppts.map(a => <ApptCard key={a.id} a={a} />)}
+                    </div>
+                  )}
+                  {pastAppts.length > 0 && (
+                    <div className="space-y-3">
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Past</p>
+                      {pastAppts.slice(0, 8).map(a => <ApptCard key={a.id} a={a} dim />)}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )
+        })()}
 
         {/* Notes */}
         {tab === 'notes' && (() => {
@@ -398,7 +434,7 @@ export default function PatientDetail() {
             <div className={`card ${note.note_type === 'handover' ? 'border-amber-200 bg-amber-50/40' : note.note_type === 'incident' ? 'border-red-200 bg-red-50/30' : ''}`}>
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm text-slate-700 flex-1">{note.note_text}</p>
-                <button onClick={() => deleteNote(note.id)} className="text-slate-300 hover:text-red-400 flex-shrink-0">
+                <button onClick={() => { deleteNote(note.id); toast('Note deleted.', 'info') }} className="text-slate-300 hover:text-red-400 flex-shrink-0">
                   <Trash2 size={14} />
                 </button>
               </div>
