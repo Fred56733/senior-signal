@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { useData } from '../../context/DataContext'
+import { useError } from '../../context/ErrorContext'
 import { Button } from '../../components/ui/Button'
 import { Input, Textarea } from '../../components/ui/Input'
 
@@ -9,6 +10,7 @@ export default function EditPatient() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { getPatient, updatePatient } = useData()
+  const { toast } = useError()
 
   const patient = getPatient(id ?? '')
   const [form, setForm] = useState(patient ? {
@@ -46,6 +48,7 @@ export default function EditPatient() {
       full_name: `${form.first_name.trim()} ${form.last_name.trim()}`,
     })
     setLoading(false)
+    toast('Patient record updated.', 'success')
     navigate(`/caretaker/patients/${patient.id}`)
   }
 

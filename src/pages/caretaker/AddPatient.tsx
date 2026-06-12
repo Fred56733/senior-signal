@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { useError } from '../../context/ErrorContext'
 import { Button } from '../../components/ui/Button'
 import { Input, Textarea } from '../../components/ui/Input'
 import type { Patient } from '../../types'
@@ -36,6 +37,7 @@ export default function AddPatient() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { addPatient } = useData()
+  const { toast } = useError()
   const [form, setForm] = useState<FormState>(EMPTY)
   const [errors, setErrors] = useState<Partial<FormState>>({})
   const [loading, setLoading] = useState(false)
@@ -76,6 +78,7 @@ export default function AddPatient() {
     }
     const created = addPatient(newPatient)
     setLoading(false)
+    toast('Patient added successfully!', 'success')
     navigate(`/caretaker/patients/${created.id}`)
   }
 

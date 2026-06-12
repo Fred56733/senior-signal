@@ -72,6 +72,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!storedPwd || storedPwd !== password) return { ok: false, error: 'Incorrect password.' }
     const found = MOCK_USERS.find(u => u.id === entry.userId)
     if (!found) return { ok: false, error: 'Account error. Please try again.' }
+    try {
+      const deactivated: string[] = JSON.parse(localStorage.getItem('ss_deactivated_users') ?? '[]')
+      if (deactivated.includes(found.id)) return { ok: false, error: 'This account has been deactivated. Please contact your administrator.' }
+    } catch {}
     setUser(found)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(found))
     return { ok: true, user: found }

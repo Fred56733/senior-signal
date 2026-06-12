@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Plus, CalendarDays, MapPin, Trash2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { useError } from '../../context/ErrorContext'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { Input, Textarea } from '../../components/ui/Input'
@@ -12,6 +13,7 @@ import { formatDate } from '../../utils/helpers'
 export default function Appointments() {
   const { user } = useAuth()
   const { appointments, addAppointment, deleteAppointment, getPatientsForUser } = useData()
+  const { toast } = useError()
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState({
     patient_id: '', title: '', doctor_name: '', location: '',
@@ -33,6 +35,7 @@ export default function Appointments() {
   const handleAdd = () => {
     if (!form.patient_id || !form.title.trim() || !form.appointment_date || !form.appointment_time || !user) return
     addAppointment({ ...form, created_by: user.id })
+    toast('Appointment saved.', 'success')
     setModal(false)
     setForm({ patient_id: '', title: '', doctor_name: '', location: '', appointment_date: '', appointment_time: '', notes: '', transportation_needed: false })
   }
@@ -62,7 +65,7 @@ export default function Appointments() {
           {a.transportation_needed && (
             <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Transport</span>
           )}
-          <button onClick={() => deleteAppointment(a.id)} className="text-slate-300 hover:text-red-400">
+          <button onClick={() => { deleteAppointment(a.id); toast('Appointment deleted.', 'info') }} className="text-slate-300 hover:text-red-400">
             <Trash2 size={15} />
           </button>
         </div>

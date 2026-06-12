@@ -45,6 +45,19 @@ function Pct({ value, invert = false }: { value: number | null; invert?: boolean
   return <span className={`font-bold ${cls}`}>{invert ? value : `${value}%`}</span>
 }
 
+function AchievementBadges({ badges }: { badges: string[] }) {
+  if (badges.length === 0) return null
+  return (
+    <div className="flex flex-wrap gap-1 mt-1.5">
+      {badges.map(b => (
+        <span key={b} className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-100 whitespace-nowrap">
+          {b}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 type SortKey = 'score' | 'rating' | 'checkin' | 'satisfaction'
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'score',        label: 'Overall Score' },
@@ -118,7 +131,20 @@ export default function Leaderboard() {
     }
   })
 
-  const sorted = [...stats].sort((a, b) => {
+  const maxRating = stats.length ? Math.max(...stats.map(s => s.avgRating)) : 0
+  const maxNotes  = stats.length ? Math.max(...stats.map(s => s.recentNotes)) : 0
+  const statsWithBadges = stats.map(s => ({
+    ...s,
+    badges: [
+      s.checkInPct === 100 && s.patientsCount > 0 && '🔥 Perfect Week',
+      s.avgRating === maxRating && maxRating >= 4 && s.totalRatings > 0 && '⭐ Top Rated',
+      s.activeAlerts === 0 && s.patientsCount > 0 && '🟢 Zero Alerts',
+      s.recentNotes === maxNotes && maxNotes >= 3 && '✍️ Most Active',
+      s.recentAvg !== null && s.avgRating > 0 && s.recentAvg > s.avgRating && '📈 Rising Star',
+    ].filter(Boolean) as string[],
+  }))
+
+  const sorted = [...statsWithBadges].sort((a, b) => {
     if (sortBy === 'rating')       return b.avgRating - a.avgRating
     if (sortBy === 'checkin')      return b.checkInPct - a.checkInPct
     if (sortBy === 'satisfaction') return (b.satisfactionPct ?? 0) - (a.satisfactionPct ?? 0)
@@ -171,6 +197,7 @@ export default function Leaderboard() {
                   <p className={`text-xs font-semibold ${MEDAL_RANK_COLOR[i]}`}>
                     {i === 0 ? '1st Place' : i === 1 ? '2nd Place' : '3rd Place'}
                   </p>
+                  <AchievementBadges badges={ct.badges} />
                 </div>
               </div>
 
@@ -283,6 +310,7 @@ export default function Leaderboard() {
                     {ct.totalRatings > 0 && ` (${ct.totalRatings})`}
                   </span>
                 </div>
+                <AchievementBadges badges={ct.badges} />
               </div>
 
               {/* Metric columns — hidden on mobile */}

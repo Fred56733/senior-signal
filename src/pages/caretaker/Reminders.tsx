@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Plus, Clock, Trash2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { useError } from '../../context/ErrorContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
@@ -41,6 +42,7 @@ const TYPE_COLORS: Record<ReminderType, string> = {
 export default function Reminders() {
   const { user } = useAuth()
   const { reminders, getPatientsForUser, addReminder, deleteReminder } = useData()
+  const { toast } = useError()
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState({
     title: '', reminder_type: 'medication' as ReminderType, patient_id: '',
@@ -63,6 +65,7 @@ export default function Reminders() {
       created_by: user.id,
       date: form.date || new Date().toISOString().slice(0, 10),
     })
+    toast('Reminder added.', 'success')
     setModal(false)
     setForm({ title: '', reminder_type: 'medication', patient_id: '', date: '', time: '', repeat_frequency: 'daily', notes: '', notify_patient: true, notify_family: false })
   }
@@ -106,7 +109,7 @@ export default function Reminders() {
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <Badge variant="success" label="Active" />
-                  <button onClick={() => deleteReminder(r.id)} className="text-slate-300 hover:text-red-400">
+                  <button onClick={() => { deleteReminder(r.id); toast('Reminder deleted.', 'info') }} className="text-slate-300 hover:text-red-400">
                     <Trash2 size={15} />
                   </button>
                 </div>
