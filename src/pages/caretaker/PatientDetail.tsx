@@ -219,36 +219,110 @@ export default function PatientDetail() {
         )}
 
         {/* Check-Ins */}
-        {tab === 'checkins' && (
-          <div className="space-y-3">
-            <h2 className="font-semibold text-navy">Check-In History</h2>
-            {patientCheckIns.length === 0 ? (
-              <EmptyState icon={<CheckCircle2 size={22} />} title="No check-ins yet." />
-            ) : (
-              patientCheckIns.map(ci => (
-                <div key={ci.id} className="card flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <Badge variant={ci.status} dot />
-                    <div>
-                      <p className="text-sm font-medium text-navy">
-                        {formatDate(ci.check_in_date)}
-                        {ci.check_in_time && ` · ${ci.check_in_time}`}
-                      </p>
-                      <div className="flex gap-3 text-xs text-slate-500 mt-0.5 flex-wrap">
-                        {ci.mood && <span>Mood: {capitalize(ci.mood)}</span>}
-                        {ci.took_medication !== undefined && (
-                          <span>Medication: {ci.took_medication ? 'Taken' : 'Not taken'}</span>
-                        )}
-                        {ci.needs_help && <span className="text-red-600 font-medium">Requested help</span>}
-                      </div>
-                      {ci.notes && <p className="text-xs text-slate-500 mt-1 italic">"{ci.notes}"</p>}
-                    </div>
+        {tab === 'checkins' && (() => {
+          const last14 = Array.from({ length: 14 }, (_, i) => {
+            const d = new Date()
+            d.setDate(d.getDate() - (13 - i))
+            return d.toISOString().slice(0, 10)
+          })
+          const ciByDate: Record<string, typeof patientCheckIns[0]> = {}
+          patientCheckIns.forEach(ci => { ciByDate[ci.check_in_date] = ci })
+
+          const completedCount = patientCheckIns.filter(c => c.status === 'completed' || c.status === 'needs_help').length
+          const moodCounts = { good: 0, okay: 0, not_great: 0 }
+          patientCheckIns.forEach(c => { if (c.mood && c.mood in moodCounts) moodCounts[c.mood as keyof typeof moodCounts]++ })
+          const medTaken = patientCheckIns.filter(c => c.took_medication === true).length
+          const medTotal = patientCheckIns.filter(c => c.took_medication !== undefined).length
+
+          return (
+            <div className="space-y-4">
+              {/* 14-day heatmap */}
+              <div className="card">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-semibold text-navy">14-Day Check-In Calendar</h3>
+                  <div className="flex items-center gap-3 text-xs text-slate-400">
+                    <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-green-500 inline-block" /> Checked in</span>
+                    <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-red-400 inline-block" /> Missed</span>
+                    <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-gray-200 inline-block" /> No data</span>
                   </div>
                 </div>
-              ))
-            )}
-          </div>
-        )}
+                <div className="grid grid-cols-7 gap-2">
+                  {last14.map(date => {
+                    const ci = ciByDate[date]
+                    const isToday = date === new Date().toISOString().slice(0, 10)
+                    const isFuture = date > new Date().toISOString().slice(0, 10)
+                    const bg = isFuture ? 'bg-gray-100' :
+                      !ci ? 'bg-red-100' :
+                      ci.status === 'completed' ? 'bg-green-400' :
+                      ci.status === 'needs_help' ? 'bg-red-500' :
+                      ci.status === 'missed' ? 'bg-red-300' : 'bg-amber-300'
+                    const d = new Date(date + 'T00:00:00')
+                    return (
+                      <div key={date} className="flex flex-col items-center gap-1">
+                        <div className={`h-9 w-full rounded-btn ${bg} ${isToday ? 'ring-2 ring-brand-500 ring-offset-1' : ''} transition-all`}
+                          title={`${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${ci ? ci.status : 'no check-in'}`}
+                        />
+                        <span className="text-[10px] text-slate-400">
+                          {d.toLocaleDateString('en-US', { weekday: 'short' })}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Summary stats */}
+              <div className="grid grid-cols-3 gap-3">
+                <div className="card text-center py-3">
+                  <p className="text-2xl font-bold text-navy">{completedCount}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Total check-ins</p>
+                </div>
+                <div className="card text-center py-3">
+                  <p className="text-2xl font-bold text-green-600">
+                    {moodCounts.good > 0 || moodCounts.okay > 0 || moodCounts.not_great > 0
+                      ? `${moodCounts.good}/${moodCounts.okay}/${moodCounts.not_great}`
+                      : '—'}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">Good/Okay/Low mood</p>
+                </div>
+                <div className="card text-center py-3">
+                  <p className="text-2xl font-bold text-brand-600">
+                    {medTotal > 0 ? `${Math.round(medTaken/medTotal*100)}%` : '—'}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">Medication compliance</p>
+                </div>
+              </div>
+
+              {/* Detail list */}
+              <h3 className="font-semibold text-navy">All Check-Ins</h3>
+              {patientCheckIns.length === 0 ? (
+                <EmptyState icon={<CheckCircle2 size={22} />} title="No check-ins yet." />
+              ) : (
+                patientCheckIns.map(ci => (
+                  <div key={ci.id} className="card flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <Badge variant={ci.status} dot />
+                      <div>
+                        <p className="text-sm font-medium text-navy">
+                          {formatDate(ci.check_in_date)}
+                          {ci.check_in_time && ` · ${ci.check_in_time}`}
+                        </p>
+                        <div className="flex gap-3 text-xs text-slate-500 mt-0.5 flex-wrap">
+                          {ci.mood && <span>Mood: {capitalize(ci.mood)}</span>}
+                          {ci.took_medication !== undefined && (
+                            <span>Medication: {ci.took_medication ? 'Taken ✓' : 'Not taken'}</span>
+                          )}
+                          {ci.needs_help && <span className="text-red-600 font-medium">Requested help</span>}
+                        </div>
+                        {ci.notes && <p className="text-xs text-slate-500 mt-1 italic">"{ci.notes}"</p>}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )
+        })()}
 
         {/* Reminders */}
         {tab === 'reminders' && (

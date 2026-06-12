@@ -1,5 +1,5 @@
 import React from 'react'
-import { CheckCircle2, Clock, AlertTriangle, CalendarDays, Phone } from 'lucide-react'
+import { CheckCircle2, Clock, AlertTriangle, CalendarDays, Phone, TrendingUp } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
@@ -131,6 +131,48 @@ export default function FamilyDashboard() {
                   </a>
                 </div>
               )}
+
+              {/* 7-day check-in strip */}
+              {(() => {
+                const last7 = Array.from({ length: 7 }, (_, i) => {
+                  const d = new Date()
+                  d.setDate(d.getDate() - (6 - i))
+                  return d.toISOString().slice(0, 10)
+                })
+                const ciByDate: Record<string, typeof patientCIs[0]> = {}
+                patientCIs.forEach(ci => { ciByDate[ci.check_in_date] = ci })
+                const checkedCount = last7.filter(d => {
+                  const ci = ciByDate[d]
+                  return ci && (ci.status === 'completed' || ci.status === 'needs_help')
+                }).length
+                return (
+                  <div className="card">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <TrendingUp size={15} className="text-brand-500" />
+                        <h3 className="font-semibold text-navy">7-Day Check-In</h3>
+                      </div>
+                      <span className="text-sm font-bold text-brand-600">{checkedCount}/7</span>
+                    </div>
+                    <div className="flex gap-1.5">
+                      {last7.map(date => {
+                        const ci = ciByDate[date]
+                        const isToday = date === today
+                        const bg = !ci ? 'bg-gray-200' :
+                          ci.status === 'completed' ? 'bg-green-400' :
+                          ci.status === 'needs_help' ? 'bg-red-500' : 'bg-amber-300'
+                        const d = new Date(date + 'T00:00:00')
+                        return (
+                          <div key={date} className="flex-1 flex flex-col items-center gap-1">
+                            <div className={`h-8 w-full rounded ${bg} ${isToday ? 'ring-2 ring-brand-400 ring-offset-1' : ''}`} />
+                            <span className="text-[10px] text-slate-400">{d.toLocaleDateString('en-US', { weekday: 'narrow' })}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
 
               {/* Caretaker updates */}
               {familyNotes.length > 0 && (
