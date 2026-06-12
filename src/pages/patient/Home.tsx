@@ -254,6 +254,46 @@ export default function PatientHome() {
         </div>
       )}
 
+      {/* 7-day mood history */}
+      {(() => {
+        const last7 = Array.from({ length: 7 }, (_, i) => {
+          const d = new Date()
+          d.setDate(d.getDate() - (6 - i))
+          return d.toISOString().slice(0, 10)
+        })
+        const ciByDate: Record<string, typeof checkIns[0]> = {}
+        checkIns.filter(c => c.patient_id === patient.id).forEach(ci => { ciByDate[ci.check_in_date] = ci })
+        const hasMoodData = last7.some(d => ciByDate[d]?.mood)
+        if (!hasMoodData) return null
+        return (
+          <div className="bg-white rounded-card shadow-card border border-gray-100 p-5">
+            <h3 className="font-bold text-navy text-base mb-3">Your Week</h3>
+            <div className="flex gap-2">
+              {last7.map(date => {
+                const ci = ciByDate[date]
+                const isToday = date === today
+                const moodEmoji = ci?.mood === 'good' ? '😊' : ci?.mood === 'okay' ? '😐' : ci?.mood === 'not_great' ? '😔' : null
+                const moodBg = ci?.mood === 'good' ? 'bg-green-100 border-green-300' : ci?.mood === 'okay' ? 'bg-amber-100 border-amber-300' : ci?.mood === 'not_great' ? 'bg-red-100 border-red-300' : 'bg-gray-100 border-gray-200'
+                const d = new Date(date + 'T00:00:00')
+                return (
+                  <div key={date} className="flex-1 flex flex-col items-center gap-1">
+                    <div className={`h-10 w-full rounded-btn border-2 flex items-center justify-center text-base ${moodBg} ${isToday ? 'ring-2 ring-brand-400 ring-offset-1' : ''}`}>
+                      {moodEmoji ?? (ci?.status === 'completed' ? <span className="text-xs text-slate-400">✓</span> : null)}
+                    </div>
+                    <span className="text-[10px] text-slate-400">{d.toLocaleDateString('en-US', { weekday: 'narrow' })}</span>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="flex gap-3 mt-2.5">
+              {(['😊 Good', '😐 Okay', '😔 Not great'] as const).map(label => (
+                <span key={label} className="text-[10px] text-slate-400">{label}</span>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
+
       {/* Reminders */}
       {todayReminders.length > 0 && (
         <div className="bg-white rounded-card shadow-card border border-gray-100 p-5">

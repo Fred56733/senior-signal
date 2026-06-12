@@ -46,7 +46,8 @@ import AdminCaretakers from './pages/admin/Caretakers'
 import AdminPatients from './pages/admin/Patients'
 import AdminAlerts from './pages/admin/Alerts'
 import AdminSettings from './pages/admin/Settings'
-const AdminAnalytics = lazy(() => import('./pages/admin/Analytics'))
+const AdminAnalytics    = lazy(() => import('./pages/admin/Analytics'))
+const AdminLeaderboard  = lazy(() => import('./pages/admin/Leaderboard'))
 
 // ── Route guards ──────────────────────────────────────────────────────────────
 
@@ -138,7 +139,8 @@ function AppRoutes() {
         <Route index element={<AdminDashboard />} />
         <Route path="caretakers" element={<AdminCaretakers />} />
         <Route path="patients" element={<AdminPatients />} />
-        <Route path="analytics" element={<Suspense fallback={<div className="flex items-center justify-center h-64"><div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" /></div>}><AdminAnalytics /></Suspense>} />
+        <Route path="analytics"   element={<Suspense fallback={<div className="flex items-center justify-center h-64"><div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" /></div>}><AdminAnalytics /></Suspense>} />
+        <Route path="leaderboard" element={<Suspense fallback={<div className="flex items-center justify-center h-64"><div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" /></div>}><AdminLeaderboard /></Suspense>} />
         <Route path="alerts" element={<AdminAlerts />} />
         <Route path="settings" element={<AdminSettings />} />
       </Route>

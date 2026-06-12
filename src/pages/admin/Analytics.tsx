@@ -3,8 +3,10 @@ import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts'
-import { TrendingUp, CheckCircle2, AlertTriangle, Users, Activity } from 'lucide-react'
+import { TrendingUp, CheckCircle2, AlertTriangle, Users, Activity, Download } from 'lucide-react'
 import { useData } from '../../context/DataContext'
+import { exportCsv } from '../../utils/exportCsv'
+import { Button } from '../../components/ui/Button'
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -68,6 +70,25 @@ function ChartTip({ active, payload, label }: any) {
 
 export default function Analytics() {
   const { patients, checkIns, alerts, getAllCaretakers, getCaretakerPatients } = useData()
+
+  const handleExportCheckIns = () => {
+    exportCsv(
+      checkIns
+        .filter(ci => days.includes(ci.check_in_date))
+        .sort((a, b) => b.check_in_date.localeCompare(a.check_in_date))
+        .map(ci => ({
+          Patient: patients.find(p => p.id === ci.patient_id)?.full_name ?? 'Unknown',
+          Date: ci.check_in_date,
+          Time: ci.check_in_time ?? '',
+          Status: ci.status,
+          Mood: ci.mood?.replace('_', ' ') ?? '',
+          'Took Medication': ci.took_medication === true ? 'Yes' : ci.took_medication === false ? 'No' : '',
+          'Needs Help': ci.needs_help ? 'Yes' : 'No',
+          Notes: ci.notes ?? '',
+        })),
+      `senior-signal-checkins-${range}d-${new Date().toISOString().slice(0, 10)}.csv`,
+    )
+  }
   const [range, setRange] = useState<7 | 14 | 30>(14)
 
   const days = buildDays(range)
@@ -155,8 +176,12 @@ export default function Analytics() {
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
         </div>
-        {/* Range selector */}
-        <div className="flex items-center gap-1 bg-gray-100 rounded-btn p-1">
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button variant="secondary" leftIcon={<Download size={14} />} onClick={handleExportCheckIns}>
+            Export Check-Ins
+          </Button>
+          {/* Range selector */}
+          <div className="flex items-center gap-1 bg-gray-100 rounded-btn p-1">
           {([7, 14, 30] as const).map(r => (
             <button
               key={r}
@@ -168,6 +193,7 @@ export default function Analytics() {
               {r}d
             </button>
           ))}
+          </div>
         </div>
       </div>
 

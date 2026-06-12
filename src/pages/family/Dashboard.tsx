@@ -8,10 +8,14 @@ import { formatDate, timeAgo } from '../../utils/helpers'
 
 export default function FamilyDashboard() {
   const { user } = useAuth()
-  const { getPatientsForUser, checkIns, alerts, getAppointmentsForPatient, getNotesForPatient, addAlert } = useData()
+  const { getPatientsForUser, checkIns, alerts, getAppointmentsForPatient, getNotesForPatient, addAlert, updateAppointment } = useData()
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
   const today = new Date().toISOString().slice(0, 10)
+
+  const handleRsvp = (apptId: string, status: 'confirmed' | 'declined') => {
+    updateAppointment(apptId, { rsvp_status: status, rsvp_by: user?.id, rsvp_at: new Date().toISOString() })
+  }
 
   const [msgPatient, setMsgPatient] = useState<string | null>(null)
   const [msgText, setMsgText] = useState('')
@@ -133,6 +137,32 @@ export default function FamilyDashboard() {
                       <p className="text-sm text-brand-600 font-semibold mt-1">
                         {formatDate(upcomingAppt.appointment_date)} · {upcomingAppt.appointment_time}
                       </p>
+                      <div className="mt-2">
+                        {upcomingAppt.rsvp_status === 'confirmed' ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full">
+                            ✓ Confirmed
+                          </span>
+                        ) : upcomingAppt.rsvp_status === 'declined' ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-500 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
+                            ✕ Can't make it
+                          </span>
+                        ) : (
+                          <div className="flex gap-2 mt-1">
+                            <button
+                              onClick={() => handleRsvp(upcomingAppt.id, 'confirmed')}
+                              className="flex-1 py-1.5 text-xs font-semibold rounded-btn bg-green-50 border border-green-300 text-green-700 hover:bg-green-100 transition-colors"
+                            >
+                              ✓ Confirm
+                            </button>
+                            <button
+                              onClick={() => handleRsvp(upcomingAppt.id, 'declined')}
+                              className="flex-1 py-1.5 text-xs font-semibold rounded-btn bg-gray-50 border border-gray-200 text-slate-500 hover:bg-gray-100 transition-colors"
+                            >
+                              Can't make it
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   ) : (
                     <p className="text-sm text-slate-500">No upcoming appointments.</p>

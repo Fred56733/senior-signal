@@ -125,6 +125,9 @@ export interface Appointment {
   notes?: string
   transportation_needed: boolean
   created_by: string
+  rsvp_status?: 'pending' | 'confirmed' | 'declined'
+  rsvp_by?: string
+  rsvp_at?: string
   created_at: string
   updated_at: string
 }
