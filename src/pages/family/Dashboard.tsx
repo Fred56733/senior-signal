@@ -1,0 +1,153 @@
+import React from 'react'
+import { CheckCircle2, Clock, AlertTriangle, CalendarDays, Phone } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { useData } from '../../context/DataContext'
+import { Badge } from '../../components/ui/Badge'
+import { formatDate, timeAgo } from '../../utils/helpers'
+
+export default function FamilyDashboard() {
+  const { user } = useAuth()
+  const { getPatientsForUser, checkIns, alerts, getAppointmentsForPatient, getNotesForPatient } = useData()
+
+  const myPatients = user ? getPatientsForUser(user.id, user.role) : []
+  const today = new Date().toISOString().slice(0, 10)
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold text-navy">Overview</h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+        </p>
+      </div>
+
+      {myPatients.length === 0 ? (
+        <div className="card text-center py-10">
+          <p className="text-slate-500">No patients connected to your account yet.</p>
+          <p className="text-sm text-slate-400 mt-1">Ask your caregiver to invite you to a patient profile.</p>
+        </div>
+      ) : (
+        myPatients.map(patient => {
+          const patientCIs = checkIns.filter(c => c.patient_id === patient.id)
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          const todayCI = patientCIs.find(c => c.check_in_date === today)
+          const lastCI = patientCIs.find(c => c.status === 'completed')
+          const patientAlerts = alerts.filter(a => a.patient_id === patient.id && a.status !== 'resolved')
+          const upcomingAppt = getAppointmentsForPatient(patient.id)
+            .filter(a => a.appointment_date >= today)
+            .sort((a, b) => a.appointment_date.localeCompare(b.appointment_date))[0]
+          const familyNotes = getNotesForPatient(patient.id, ['family_visible'])
+
+          return (
+            <div key={patient.id} className="space-y-4">
+              {/* Patient header card */}
+              <div className="card">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-brand-700 font-bold text-lg">
+                      {patient.full_name.charAt(0)}
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold text-navy">{patient.full_name}</h2>
+                      <p className="text-sm text-slate-500">Age {patient.age}</p>
+                    </div>
+                  </div>
+                  <Badge variant={patient.status} dot />
+                </div>
+              </div>
+
+              {/* Urgent alerts */}
+              {patientAlerts.filter(a => a.severity === 'urgent' || a.severity === 'high').map(alert => (
+                <div key={alert.id} className="card bg-red-50 border-red-200">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle size={18} className="text-red-600 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-red-800">{alert.title}</p>
+                      <p className="text-sm text-red-700 mt-0.5">{alert.message}</p>
+                      <p className="text-xs text-red-500 mt-1">{timeAgo(alert.created_at)}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {/* Status grid */}
+              <div className="grid sm:grid-cols-2 gap-4">
+                {/* Check-in status */}
+                <div className="card">
+                  <div className="flex items-center gap-2 mb-2">
+                    <CheckCircle2 size={16} className="text-green-500" />
+                    <h3 className="font-semibold text-navy">Today's Check-In</h3>
+                  </div>
+                  {todayCI ? (
+                    <div>
+                      <Badge variant={todayCI.status} />
+                      {todayCI.check_in_time && (
+                        <p className="text-sm text-slate-500 mt-1">at {todayCI.check_in_time}</p>
+                      )}
+                      {todayCI.mood && (
+                        <p className="text-sm text-slate-500 mt-0.5 capitalize">
+                          Feeling: {todayCI.mood.replace('_', ' ')}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-slate-500">{patient.first_name} hasn't checked in yet today.</p>
+                  )}
+                  {lastCI && !todayCI && (
+                    <p className="text-xs text-slate-400 mt-1">Last: {timeAgo(lastCI.created_at)}</p>
+                  )}
+                </div>
+
+                {/* Upcoming appointment */}
+                <div className="card">
+                  <div className="flex items-center gap-2 mb-2">
+                    <CalendarDays size={16} className="text-brand-500" />
+                    <h3 className="font-semibold text-navy">Next Appointment</h3>
+                  </div>
+                  {upcomingAppt ? (
+                    <div>
+                      <p className="font-medium text-navy">{upcomingAppt.title}</p>
+                      {upcomingAppt.doctor_name && <p className="text-sm text-slate-500">{upcomingAppt.doctor_name}</p>}
+                      <p className="text-sm text-brand-600 font-semibold mt-1">
+                        {formatDate(upcomingAppt.appointment_date)} · {upcomingAppt.appointment_time}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-slate-500">No upcoming appointments.</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Emergency contact */}
+              {patient.emergency_contact_name && (
+                <div className="card">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Phone size={16} className="text-red-500" />
+                    <h3 className="font-semibold text-navy">Emergency Contact</h3>
+                  </div>
+                  <p className="font-medium text-navy">{patient.emergency_contact_name}</p>
+                  <a href={`tel:${patient.emergency_contact_phone}`} className="text-red-600 font-semibold">
+                    {patient.emergency_contact_phone}
+                  </a>
+                </div>
+              )}
+
+              {/* Caretaker updates */}
+              {familyNotes.length > 0 && (
+                <div className="card space-y-3">
+                  <h3 className="font-semibold text-navy">Caretaker Updates</h3>
+                  {familyNotes.slice(0, 3).map(note => (
+                    <div key={note.id} className="py-2 border-b border-gray-50 last:border-0">
+                      <p className="text-sm text-slate-700">{note.note_text}</p>
+                      <p className="text-xs text-slate-400 mt-1">{timeAgo(note.created_at)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })
+      )}
+    </div>
+  )
+}
