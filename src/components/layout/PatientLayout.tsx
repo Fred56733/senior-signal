@@ -20,18 +20,21 @@ export function PatientLayout() {
   return (
     <div className="flex flex-col min-h-screen bg-blue-50">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between">
+      <header className="bg-brand-600 px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20">
             <Signal size={16} className="text-white" />
           </div>
-          <span className="font-bold text-navy text-base">Senior Signal</span>
+          <span className="font-bold text-white text-base">Senior Signal</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-slate-500 hidden sm:block">{user?.full_name}</span>
-          <button onClick={handleLogout} className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700">
+          <span className="text-sm text-brand-100 hidden sm:block">{user?.full_name}</span>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-1.5 text-sm text-brand-200 hover:text-white px-2.5 py-1.5 rounded-btn bg-white/10 hover:bg-white/20 transition-colors"
+          >
             <LogOut size={16} />
-            <span className="hidden sm:block">Sign out</span>
+            <span>Sign out</span>
           </button>
         </div>
       </header>
@@ -41,20 +44,20 @@ export function PatientLayout() {
         <Outlet />
       </main>
 
-      {/* Bottom navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex z-30">
+      {/* Bottom navigation — elderly-optimised: large icons + labels */}
+      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-gray-200 flex z-30 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
         {NAV.map(({ to, icon: Icon, label, end }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
             className={({ isActive }) => clsx(
-              'flex-1 flex flex-col items-center py-3 gap-1 text-xs font-medium transition-colors',
-              isActive ? 'text-brand-600' : 'text-slate-500 hover:text-slate-700',
+              'flex-1 flex flex-col items-center py-3.5 gap-1.5 font-semibold transition-colors',
+              isActive ? 'text-brand-600 bg-brand-50' : 'text-slate-500 hover:text-slate-700',
             )}
           >
-            <Icon size={22} />
-            <span>{label}</span>
+            <Icon size={26} />
+            <span className="text-sm">{label}</span>
           </NavLink>
         ))}
       </nav>

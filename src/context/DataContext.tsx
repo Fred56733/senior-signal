@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react'
+import React, { createContext, useContext, useState, useEffect } from 'react'
 import type { Patient, CheckIn, Reminder, Appointment, Alert, Note, FamilyInvite, CareRating } from '../types'
 import {
   MOCK_PATIENTS,
@@ -79,15 +79,39 @@ function now() {
   return new Date().toISOString()
 }
 
+function persist<T>(key: string, value: T): void {
+  try { localStorage.setItem(`ss_${key}`, JSON.stringify(value)) } catch {}
+}
+
+function rehydrate<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(`ss_${key}`)
+    if (raw) return JSON.parse(raw) as T
+  } catch {}
+  return fallback
+}
+
+function usePersisted<T>(key: string, fallback: T): [T, React.Dispatch<React.SetStateAction<T>>] {
+  const [value, setValue] = useState<T>(() => rehydrate(key, fallback))
+  const setPersisted: React.Dispatch<React.SetStateAction<T>> = (action) => {
+    setValue(prev => {
+      const next = typeof action === 'function' ? (action as (p: T) => T)(prev) : action
+      persist(key, next)
+      return next
+    })
+  }
+  return [value, setPersisted]
+}
+
 export function DataProvider({ children }: { children: React.ReactNode }) {
-  const [patients, setPatients] = useState<Patient[]>(MOCK_PATIENTS)
-  const [checkIns, setCheckIns] = useState<CheckIn[]>(MOCK_CHECKINS)
-  const [reminders, setReminders] = useState<Reminder[]>(MOCK_REMINDERS)
-  const [appointments, setAppointments] = useState<Appointment[]>(MOCK_APPOINTMENTS)
-  const [alerts, setAlerts] = useState<Alert[]>(MOCK_ALERTS)
-  const [notes, setNotes] = useState<Note[]>(MOCK_NOTES)
-  const [invites, setInvites] = useState<FamilyInvite[]>(MOCK_INVITES)
-  const [ratings, setRatings] = useState<CareRating[]>(MOCK_RATINGS)
+  const [patients, setPatients] = usePersisted<Patient[]>('patients', MOCK_PATIENTS)
+  const [checkIns, setCheckIns] = usePersisted<CheckIn[]>('checkins', MOCK_CHECKINS)
+  const [reminders, setReminders] = usePersisted<Reminder[]>('reminders', MOCK_REMINDERS)
+  const [appointments, setAppointments] = usePersisted<Appointment[]>('appointments', MOCK_APPOINTMENTS)
+  const [alerts, setAlerts] = usePersisted<Alert[]>('alerts', MOCK_ALERTS)
+  const [notes, setNotes] = usePersisted<Note[]>('notes', MOCK_NOTES)
+  const [invites, setInvites] = usePersisted<FamilyInvite[]>('invites', MOCK_INVITES)
+  const [ratings, setRatings] = usePersisted<CareRating[]>('ratings', MOCK_RATINGS)
 
   // ── Patients ────────────────────────────────────────────────────────────────
 
