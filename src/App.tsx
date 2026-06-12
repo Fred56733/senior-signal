@@ -13,6 +13,7 @@ import { AdminLayout } from './components/layout/AdminLayout'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import InviteAccept from './pages/InviteAccept'
 
 // Caretaker pages
 import CaretakerDashboard from './pages/caretaker/Dashboard'
@@ -31,6 +32,7 @@ import PatientHome from './pages/patient/Home'
 import PatientReminders from './pages/patient/Reminders'
 import PatientAppointments from './pages/patient/Appointments'
 import PatientContact from './pages/patient/Contact'
+import PatientNotes from './pages/patient/Notes'
 
 // Family pages
 import FamilyDashboard from './pages/family/Dashboard'
@@ -79,6 +81,7 @@ function AppRoutes() {
       <Route path="/" element={<RedirectIfAuthed><Landing /></RedirectIfAuthed>} />
       <Route path="/login" element={<RedirectIfAuthed><Login /></RedirectIfAuthed>} />
       <Route path="/signup" element={<RedirectIfAuthed><Signup /></RedirectIfAuthed>} />
+      <Route path="/invite/:token" element={<InviteAccept />} />
 
       {/* Caretaker */}
       <Route path="/caretaker" element={
@@ -107,6 +110,7 @@ function AppRoutes() {
         <Route index element={<PatientHome />} />
         <Route path="reminders" element={<PatientReminders />} />
         <Route path="appointments" element={<PatientAppointments />} />
+        <Route path="notes" element={<PatientNotes />} />
         <Route path="contact" element={<PatientContact />} />
       </Route>
 

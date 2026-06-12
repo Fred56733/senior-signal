@@ -1,14 +1,28 @@
-import React from 'react'
-import { Phone, User, AlertTriangle } from 'lucide-react'
+import React, { useState } from 'react'
+import { Phone, User, MessageCircle, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 
 export default function PatientContact() {
   const { user } = useAuth()
-  const { getPatientsForUser } = useData()
+  const { getPatientsForUser, addAlert } = useData()
+  const [contacted, setContacted] = useState(false)
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
   const patient = myPatients[0]
+
+  const handleContactCaregiver = () => {
+    if (!patient) return
+    addAlert({
+      patient_id: patient.id,
+      alert_type: 'custom',
+      severity: 'medium',
+      title: `${patient.full_name} wants to reach their caregiver`,
+      message: `${patient.full_name} tapped "Contact Caregiver" from the patient portal.`,
+      status: 'new',
+    })
+    setContacted(true)
+  }
 
   return (
     <div className="px-4 py-6 max-w-lg mx-auto space-y-5">
@@ -49,12 +63,25 @@ export default function PatientContact() {
 
       {/* Contact caregiver */}
       <div className="card text-center space-y-3">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 mx-auto">
+          <MessageCircle size={22} className="text-brand-600" />
+        </div>
         <h2 className="font-semibold text-navy text-lg">Need to reach your caregiver?</h2>
-        <p className="text-slate-500">Let them know if you need any help or have questions about your care.</p>
-        <button className="w-full py-4 bg-brand-600 hover:bg-brand-700 text-white text-lg font-bold rounded-card transition-colors">
-          Contact Caregiver
-        </button>
-        <p className="text-xs text-slate-400">This feature will be available soon.</p>
+        <p className="text-slate-500">Tap the button below and your caregiver will be notified right away.</p>
+
+        {contacted ? (
+          <div className="flex items-center justify-center gap-2 py-4 text-green-700 bg-green-50 rounded-card">
+            <CheckCircle2 size={20} />
+            <span className="font-semibold text-lg">Your caregiver has been notified!</span>
+          </div>
+        ) : (
+          <button
+            onClick={handleContactCaregiver}
+            className="w-full py-4 bg-brand-600 hover:bg-brand-700 text-white text-lg font-bold rounded-card transition-colors"
+          >
+            Contact Caregiver
+          </button>
+        )}
       </div>
     </div>
   )

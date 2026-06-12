@@ -1,13 +1,14 @@
 import React from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Home, Clock, CalendarDays, Phone, Signal, LogOut } from 'lucide-react'
+import { Home, Clock, CalendarDays, Phone, FileText, Signal, LogOut } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext'
 
 const NAV = [
-  { to: '/patient',              icon: Home,        label: 'Home',        end: true },
+  { to: '/patient',              icon: Home,        label: 'Home',         end: true },
   { to: '/patient/reminders',    icon: Clock,       label: 'Reminders' },
   { to: '/patient/appointments', icon: CalendarDays,label: 'Appointments' },
+  { to: '/patient/notes',        icon: FileText,    label: 'Notes' },
   { to: '/patient/contact',      icon: Phone,       label: 'Contact' },
 ]
 
@@ -52,12 +53,12 @@ export function PatientLayout() {
             to={to}
             end={end}
             className={({ isActive }) => clsx(
-              'flex-1 flex flex-col items-center py-3.5 gap-1.5 font-semibold transition-colors',
+              'flex-1 flex flex-col items-center py-3 gap-1 font-semibold transition-colors',
               isActive ? 'text-brand-600 bg-brand-50' : 'text-slate-500 hover:text-slate-700',
             )}
           >
-            <Icon size={26} />
-            <span className="text-sm">{label}</span>
+            <Icon size={24} />
+            <span className="text-xs">{label}</span>
           </NavLink>
         ))}
       </nav>
