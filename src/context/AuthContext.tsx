@@ -16,6 +16,17 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 const STORAGE_KEY = 'ss_auth_user'
 const PWD_KEY = 'ss_passwords'
+const EXTRA_USERS_KEY = 'ss_extra_users'
+const EXTRA_ACCOUNTS_KEY = 'ss_extra_accounts'
+
+function restoreSignupUsers() {
+  try {
+    const users = JSON.parse(localStorage.getItem(EXTRA_USERS_KEY) ?? '[]') as User[]
+    const accounts = JSON.parse(localStorage.getItem(EXTRA_ACCOUNTS_KEY) ?? '{}') as Record<string, { userId: string; password: string }>
+    users.forEach(u => { if (!MOCK_USERS.find(x => x.id === u.id)) MOCK_USERS.push(u) })
+    Object.entries(accounts).forEach(([email, entry]) => { if (!DEMO_ACCOUNTS[email]) DEMO_ACCOUNTS[email] = entry })
+  } catch {}
+}
 
 function getStoredPassword(email: string): string | undefined {
   try {
@@ -40,6 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
+    restoreSignupUsers()
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored) {
       try {
@@ -81,6 +93,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     MOCK_USERS.push(newUser)
     DEMO_ACCOUNTS[normalised] = { userId: newUser.id, password }
     storePassword(normalised, password)
+    // Persist so user can re-login after page refresh
+    try {
+      const users = JSON.parse(localStorage.getItem(EXTRA_USERS_KEY) ?? '[]') as User[]
+      if (!users.find(u => u.id === newUser.id)) {
+        localStorage.setItem(EXTRA_USERS_KEY, JSON.stringify([...users, newUser]))
+      }
+      const accounts = JSON.parse(localStorage.getItem(EXTRA_ACCOUNTS_KEY) ?? '{}') as Record<string, { userId: string; password: string }>
+      localStorage.setItem(EXTRA_ACCOUNTS_KEY, JSON.stringify({ ...accounts, [normalised]: { userId: newUser.id, password } }))
+    } catch {}
     setUser(newUser)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newUser))
     return { ok: true, user: newUser }

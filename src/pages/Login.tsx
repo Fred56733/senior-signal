@@ -3,6 +3,7 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { Signal, Mail, Lock, Eye, EyeOff } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
+import { Modal } from '../components/ui/Modal'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 
@@ -19,6 +20,7 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [forgotModal, setForgotModal] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -116,7 +118,17 @@ export default function Login() {
             </Button>
           </form>
 
-          <div className="mt-4 pt-4 border-t border-gray-100 text-center">
+          <div className="mt-4 text-center">
+            <button
+              type="button"
+              onClick={() => setForgotModal(true)}
+              className="text-xs text-slate-400 hover:text-brand-600"
+            >
+              Forgot your password?
+            </button>
+          </div>
+
+          <div className="mt-3 pt-4 border-t border-gray-100 text-center">
             <p className="text-sm text-slate-500">
               Don&apos;t have an account?{' '}
               <Link
@@ -147,6 +159,21 @@ export default function Login() {
           </div>
         )}
       </div>
+
+      <Modal open={forgotModal} onClose={() => setForgotModal(false)} title="Reset Password" size="sm">
+        <div className="space-y-3 text-center py-2">
+          <p className="text-sm text-slate-600">
+            Password reset by email isn't available yet — this app doesn't have a backend yet.
+          </p>
+          <p className="text-sm text-slate-500">
+            Demo accounts all use password <span className="font-mono font-semibold text-navy">demo1234</span>
+          </p>
+          <p className="text-xs text-slate-400">
+            If you signed up yourself and forgot your password, clear your browser's localStorage to reset.
+          </p>
+          <Button onClick={() => setForgotModal(false)} fullWidth>Got it</Button>
+        </div>
+      </Modal>
     </div>
   )
 }

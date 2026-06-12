@@ -1,5 +1,5 @@
 import React from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider } from './context/DataContext'
 
@@ -62,8 +62,10 @@ function RequireAuth({ children, role }: { children: React.ReactNode; role?: str
 
 function RedirectIfAuthed({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth()
+  const [searchParams] = useSearchParams()
   if (isLoading) return null
-  if (user) {
+  // Allow logged-in users through if they're accepting an invite
+  if (user && !searchParams.get('token')) {
     if (user.role === 'admin') return <Navigate to="/admin" replace />
     if (user.role === 'caretaker') return <Navigate to="/caretaker" replace />
     if (user.role === 'patient') return <Navigate to="/patient" replace />

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react'
+import React, { createContext, useContext, useState, useEffect } from 'react'
 import type {
   Patient, CheckIn, Reminder, Appointment, Alert, Note,
   FamilyInvite, CareRating, PatientAccess,
@@ -122,6 +122,21 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [invites, setInvites] = usePersisted<FamilyInvite[]>('invites', MOCK_INVITES)
   const [ratings, setRatings] = usePersisted<CareRating[]>('ratings', MOCK_RATINGS)
   const [patientAccess, setPatientAccess] = usePersisted<PatientAccess[]>('patient_access', MOCK_PATIENT_ACCESS)
+
+  // Merge any newly-added mock records that aren't in persisted state yet.
+  // This is non-destructive — user-created data is never removed.
+  useEffect(() => {
+    setNotes(prev => {
+      const ids = new Set(prev.map(n => n.id))
+      const additions = MOCK_NOTES.filter(n => !ids.has(n.id))
+      return additions.length ? [...prev, ...additions] : prev
+    })
+    setPatients(prev => {
+      const ids = new Set(prev.map(p => p.id))
+      const additions = MOCK_PATIENTS.filter(p => !ids.has(p.id))
+      return additions.length ? [...prev, ...additions] : prev
+    })
+  }, [])
 
   // ── Patients ────────────────────────────────────────────────────────────────
 
@@ -324,7 +339,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   // ── Admin helpers ────────────────────────────────────────────────────────────
 
   const getAllCaretakers = () =>
-    MOCK_USERS.filter(u => u.role === 'caretaker' || u.role === 'admin')
+    MOCK_USERS.filter(u => u.role === 'caretaker')
 
   const getCaretakerPatients = (caretakerId: string) => {
     const patientIds = patientAccess
