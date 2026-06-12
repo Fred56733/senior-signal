@@ -42,6 +42,8 @@ export default function PatientDetail() {
   const [noteText, setNoteText] = useState('')
   const [noteVis, setNoteVis] = useState<Note['visibility']>('caretaker_only')
   const [inviteEmail, setInviteEmail] = useState('')
+  const [createdInviteLink, setCreatedInviteLink] = useState<string | null>(null)
+  const [linkCopied, setLinkCopied] = useState(false)
 
   const patient = getPatient(id ?? '')
   if (!patient) {
@@ -71,12 +73,21 @@ export default function PatientDetail() {
 
   const handleInvite = () => {
     if (!inviteEmail.trim() || !user) return
+    const token = btoa(JSON.stringify({ pid: patient.id, pname: patient.first_name, email: inviteEmail.trim() }))
     addInvite({
       patient_id: patient.id, invited_email: inviteEmail.trim(), invited_by: user.id,
-      invite_status: 'pending', invite_token: `tok_${Date.now()}`,
+      invite_status: 'pending', invite_token: token,
     })
+    setCreatedInviteLink(`${window.location.origin}/invite/${token}`)
     setInviteEmail('')
-    setInviteModal(false)
+  }
+
+  const handleCopyLink = () => {
+    if (!createdInviteLink) return
+    navigator.clipboard.writeText(createdInviteLink).then(() => {
+      setLinkCopied(true)
+      setTimeout(() => setLinkCopied(false), 2000)
+    })
   }
 
   return (
@@ -403,21 +414,43 @@ export default function PatientDetail() {
                 </div>
               ))
             )}
-            <Modal open={inviteModal} onClose={() => setInviteModal(false)} title="Invite Family Member" size="sm">
-              <div className="space-y-4">
-                <Input
-                  label="Family member's email"
-                  type="email"
-                  value={inviteEmail}
-                  onChange={e => setInviteEmail(e.target.value)}
-                  placeholder="jane@example.com"
-                />
-                <p className="text-xs text-slate-400">They will be able to view {patient.first_name}'s status and updates.</p>
-                <div className="flex gap-2 justify-end">
-                  <Button variant="secondary" onClick={() => setInviteModal(false)}>Cancel</Button>
-                  <Button onClick={handleInvite} disabled={!inviteEmail.trim()}>Send Invite</Button>
+            <Modal
+              open={inviteModal}
+              onClose={() => { setInviteModal(false); setCreatedInviteLink(null) }}
+              title="Invite Family Member"
+              size="sm"
+            >
+              {createdInviteLink ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-slate-600">
+                    Invite created! Share this link with the family member:
+                  </p>
+                  <div className="bg-gray-50 border border-gray-200 rounded-btn px-3 py-2.5 text-xs text-slate-600 break-all font-mono">
+                    {createdInviteLink}
+                  </div>
+                  <Button fullWidth onClick={handleCopyLink}>
+                    {linkCopied ? 'Copied!' : 'Copy Link'}
+                  </Button>
+                  <Button fullWidth variant="secondary" onClick={() => { setInviteModal(false); setCreatedInviteLink(null) }}>
+                    Done
+                  </Button>
                 </div>
-              </div>
+              ) : (
+                <div className="space-y-4">
+                  <Input
+                    label="Family member's email"
+                    type="email"
+                    value={inviteEmail}
+                    onChange={e => setInviteEmail(e.target.value)}
+                    placeholder="jane@example.com"
+                  />
+                  <p className="text-xs text-slate-400">They will be able to view {patient.first_name}'s status and updates.</p>
+                  <div className="flex gap-2 justify-end">
+                    <Button variant="secondary" onClick={() => setInviteModal(false)}>Cancel</Button>
+                    <Button onClick={handleInvite} disabled={!inviteEmail.trim()}>Generate Link</Button>
+                  </div>
+                </div>
+              )}
             </Modal>
           </div>
         )}

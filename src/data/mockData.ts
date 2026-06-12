@@ -664,6 +664,24 @@ export const MOCK_NOTES: Note[] = [
     created_at: '2024-06-08T11:00:00Z',
     updated_at: '2024-06-08T11:00:00Z',
   },
+  {
+    id: 'n6',
+    patient_id: 'p1',
+    created_by: 'u1',
+    note_text: 'Great progress this week, Robert! Your blood pressure readings have been consistent. Keep up the excellent work with your morning medications.',
+    visibility: 'patient_visible',
+    created_at: '2024-06-11T16:00:00Z',
+    updated_at: '2024-06-11T16:00:00Z',
+  },
+  {
+    id: 'n7',
+    patient_id: 'p_demo',
+    created_by: 'u6',
+    note_text: 'You\'re doing really well with your daily check-ins. Your caregiver is proud of your consistency. Keep taking your morning medication as scheduled.',
+    visibility: 'patient_visible',
+    created_at: '2024-06-12T09:00:00Z',
+    updated_at: '2024-06-12T09:00:00Z',
+  },
 ]
 
 // ─── Care Ratings ────────────────────────────────────────────────────────────

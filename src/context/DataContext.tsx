@@ -1,5 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
-import type { Patient, CheckIn, Reminder, Appointment, Alert, Note, FamilyInvite, CareRating } from '../types'
+import React, { createContext, useContext, useState } from 'react'
+import type {
+  Patient, CheckIn, Reminder, Appointment, Alert, Note,
+  FamilyInvite, CareRating, PatientAccess,
+} from '../types'
 import {
   MOCK_PATIENTS,
   MOCK_CHECKINS,
@@ -44,7 +47,7 @@ interface DataContextValue {
   // Alerts
   alerts: Alert[]
   addAlert: (a: Omit<Alert, 'id' | 'created_at'>) => Alert
-  updateAlertStatus: (id: string, status: Alert['status'], note?: string) => void
+  updateAlertStatus: (id: string, status: Alert['status']) => void
   getActiveAlerts: () => Alert[]
 
   // Notes
@@ -57,12 +60,18 @@ interface DataContextValue {
   // Invites
   invites: FamilyInvite[]
   addInvite: (i: Omit<FamilyInvite, 'id' | 'created_at'>) => FamilyInvite
+  getInviteByToken: (token: string) => FamilyInvite | undefined
+  updateInviteStatus: (id: string, status: FamilyInvite['invite_status']) => void
 
   // Ratings
   ratings: CareRating[]
   addRating: (r: Omit<CareRating, 'id' | 'created_at'>) => CareRating
   getRatingsForCaretaker: (caretakerId: string) => CareRating[]
   getAvgRating: (caretakerId: string) => number
+
+  // Patient access
+  patientAccess: PatientAccess[]
+  addPatientAccess: (pa: Omit<PatientAccess, 'id' | 'created_at'>) => PatientAccess
 
   // Admin helpers
   getAllCaretakers: () => typeof MOCK_USERS
@@ -112,6 +121,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [notes, setNotes] = usePersisted<Note[]>('notes', MOCK_NOTES)
   const [invites, setInvites] = usePersisted<FamilyInvite[]>('invites', MOCK_INVITES)
   const [ratings, setRatings] = usePersisted<CareRating[]>('ratings', MOCK_RATINGS)
+  const [patientAccess, setPatientAccess] = usePersisted<PatientAccess[]>('patient_access', MOCK_PATIENT_ACCESS)
 
   // ── Patients ────────────────────────────────────────────────────────────────
 
@@ -134,20 +144,20 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const getPatientsForUser = (userId: string, role: string): Patient[] => {
     if (role === 'admin') return patients
     if (role === 'caretaker') {
-      const accessIds = MOCK_PATIENT_ACCESS
+      const accessIds = patientAccess
         .filter(a => a.user_id === userId && a.access_role === 'caretaker')
         .map(a => a.patient_id)
       if (accessIds.length === 0) return patients
       return patients.filter(p => accessIds.includes(p.id))
     }
     if (role === 'patient') {
-      const accessIds = MOCK_PATIENT_ACCESS
+      const accessIds = patientAccess
         .filter(a => a.user_id === userId && a.access_role === 'patient')
         .map(a => a.patient_id)
       return patients.filter(p => accessIds.includes(p.id))
     }
     if (role === 'family') {
-      const accessIds = MOCK_PATIENT_ACCESS
+      const accessIds = patientAccess
         .filter(a => a.user_id === userId && a.access_role === 'family')
         .map(a => a.patient_id)
       return patients.filter(p => accessIds.includes(p.id))
@@ -179,7 +189,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       }
       setAlerts(prev => [newAlert, ...prev])
     }
-    updatePatient(ci.patient_id, { status: ci.needs_help ? 'needs_help' : ci.status === 'completed' ? 'checked_in' : ci.status as Patient['status'] })
+    updatePatient(ci.patient_id, {
+      status: ci.needs_help ? 'needs_help' : ci.status === 'completed' ? 'checked_in' : ci.status as Patient['status'],
+    })
     return created
   }
 
@@ -267,6 +279,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return created
   }
 
+  const getInviteByToken = (token: string) => invites.find(i => i.invite_token === token)
+
+  const updateInviteStatus = (id: string, status: FamilyInvite['invite_status']) => {
+    setInvites(prev => prev.map(i =>
+      i.id === id
+        ? { ...i, invite_status: status, ...(status === 'accepted' ? { accepted_at: now() } : {}) }
+        : i,
+    ))
+  }
+
   // ── Ratings ─────────────────────────────────────────────────────────────────
 
   const addRating = (r: Omit<CareRating, 'id' | 'created_at'>) => {
@@ -287,13 +309,25 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return Math.round((rs.reduce((s, r) => s + r.rating, 0) / rs.length) * 10) / 10
   }
 
+  // ── Patient Access ───────────────────────────────────────────────────────────
+
+  const addPatientAccess = (pa: Omit<PatientAccess, 'id' | 'created_at'>) => {
+    const created: PatientAccess = { ...pa, id: `pa_${uid()}`, created_at: now() }
+    setPatientAccess(prev => {
+      const exists = prev.some(a => a.user_id === pa.user_id && a.patient_id === pa.patient_id)
+      if (exists) return prev
+      return [...prev, created]
+    })
+    return created
+  }
+
   // ── Admin helpers ────────────────────────────────────────────────────────────
 
   const getAllCaretakers = () =>
     MOCK_USERS.filter(u => u.role === 'caretaker' || u.role === 'admin')
 
   const getCaretakerPatients = (caretakerId: string) => {
-    const patientIds = MOCK_PATIENT_ACCESS
+    const patientIds = patientAccess
       .filter(a => a.user_id === caretakerId && a.access_role === 'caretaker')
       .map(a => a.patient_id)
     return patients.filter(p => patientIds.includes(p.id))
@@ -307,8 +341,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       appointments, addAppointment, updateAppointment, deleteAppointment, getAppointmentsForPatient,
       alerts, addAlert, updateAlertStatus, getActiveAlerts,
       notes, addNote, updateNote, deleteNote, getNotesForPatient,
-      invites, addInvite,
+      invites, addInvite, getInviteByToken, updateInviteStatus,
       ratings, addRating, getRatingsForCaretaker, getAvgRating,
+      patientAccess, addPatientAccess,
       getAllCaretakers, getCaretakerPatients,
     }}>
       {children}

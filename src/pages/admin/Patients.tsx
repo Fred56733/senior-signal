@@ -36,6 +36,7 @@ export default function AdminPatients() {
           <h1 className="text-2xl font-bold text-navy">All Patients</h1>
           <p className="text-sm text-slate-500">{patients.length} patients in the system</p>
         </div>
+        <Button onClick={() => navigate('/caretaker/patients/add')}>Add Patient</Button>
       </div>
 
       <Input
