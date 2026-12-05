@@ -259,7 +259,7 @@ async function main() {
     approved_by: U.admin, approved_at: now, created_by: U.admin,
   }))
 
-  console.log('  3 residents, 4 assignments, 3 family links, 18 check-ins, 7 care-status entries,')
+  console.log('  3 residents, 4 assignments, 4 family links, 18 check-ins, 7 care-status entries,')
   console.log('  7 notes, 3 appointments, 2 reminders, 1 alert, 1 task, rule config v1')
   console.log(`Done. All accounts use the synthetic password: ${DEMO_PASSWORD}`)
 }

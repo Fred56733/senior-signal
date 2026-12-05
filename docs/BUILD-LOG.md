@@ -17,6 +17,13 @@ brief requires the developer to review line by line.
   - His POA Gina has an approved link with check-ins and alerts. She approved it herself as his representative.
 - **Input log in the UI:** each AI draft has a **What the AI was given** list in the caretaker's review panel, so the restricted-note exclusion (S7) can be shown, not just tested.
 - **"Sweep stopped" demo:** done by switching the `missed-checkin-sweep` cron job off in the Supabase dashboard, which is the same thing a scheduler failure looks like. I chose not to add an in-app "pause sweep" control, because it would be a way to turn off missed-check-in detection.
+- **Verified on the hosted project after reseeding:**
+  - `npm run verify` passes.
+  - Frank tapped "I need help" on a phone-sized screen and saw **Call 911**. Maria's alert list showed his alert after 1.6 s with no refresh, and Gina (POA) saw it on her Alerts page.
+  - Maria's draft for Laura showed the input log with the family note and without the private memory note.
+  - Helen tapped **Stop sharing** for Laura, and Maria's pending draft became **Cancelled**.
+  - 0 console errors.
+  - Reseeded afterwards.
 - **Contrast gap found while writing the demo:**
   - The "I'm okay" and "Submit Check-In" buttons have gradient backgrounds. axe cannot measure those and reports them as "incomplete", not as failures.
   - Measured by hand: white on their light end was 2.3:1 and 3.7:1.
