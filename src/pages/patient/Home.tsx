@@ -89,11 +89,11 @@ export default function PatientHome() {
   if (!patient) {
     return (
       <div className="px-5 py-12 text-center">
-        <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 text-slate-400 mb-4">
+        <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 text-slate-600 mb-4">
           <AlertTriangle size={24} />
         </div>
-        <p className="text-slate-500">No patient profile found.</p>
-        <p className="text-sm text-slate-400 mt-1">Please contact your caregiver to get set up.</p>
+        <p className="text-slate-600">No patient profile found.</p>
+        <p className="text-lg text-slate-600 mt-1">Please contact your caregiver to get set up.</p>
       </div>
     )
   }
@@ -114,8 +114,8 @@ export default function PatientHome() {
         <h1 className="text-3xl font-bold text-navy leading-tight">
           Hi, {patient.first_name}! 👋
         </h1>
-        <p className="text-slate-500 text-lg mt-1">How are you today?</p>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-slate-600 text-lg mt-1">How are you today?</p>
+        <p className="text-lg text-slate-600 mt-1">
           {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
         </p>
       </div>
@@ -128,7 +128,7 @@ export default function PatientHome() {
               <CheckCircle2 size={32} />
             </div>
             <h2 className="text-xl font-bold text-navy">Daily Check-In</h2>
-            <p className="text-slate-500 mt-1">Let your caregiver know how you're doing today.</p>
+            <p className="text-slate-600 mt-1">Let your caregiver know how you're doing today.</p>
           </div>
 
           <div className="space-y-3">
@@ -156,7 +156,7 @@ export default function PatientHome() {
         <div className="bg-white rounded-card shadow-card-md border border-gray-100 p-6 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold text-navy">A few quick questions</h2>
-            <span className="text-xs text-slate-400">Optional</span>
+            <span className="text-lg text-slate-600">Optional</span>
           </div>
 
           {/* Mood */}
@@ -172,11 +172,11 @@ export default function PatientHome() {
                   key={val}
                   onClick={() => setMood(mood === val ? '' : val)}
                   className={`flex-1 flex flex-col items-center gap-2 py-4 rounded-card border-2 transition-all ${
-                    mood === val ? `${bg} ${border} ${text} scale-105` : `border-gray-200 text-slate-400 hover:border-gray-300`
+                    mood === val ? `${bg} ${border} ${text} scale-105` : `border-gray-200 text-slate-600 hover:border-gray-300`
                   }`}
                 >
                   <Icon size={30} />
-                  <span className="text-sm font-semibold">{label}</span>
+                  <span className="text-lg font-semibold">{label}</span>
                 </button>
               ))}
             </div>
@@ -190,8 +190,8 @@ export default function PatientHome() {
                 <button
                   key={String(val)}
                   onClick={() => setTookMed(tookMed === val ? null : val)}
-                  className={`flex-1 py-4 rounded-card border-2 text-base font-semibold transition-all ${
-                    tookMed === val ? `${cls} scale-105` : 'border-gray-200 text-slate-500 hover:border-gray-300'
+                  className={`flex-1 py-4 rounded-card border-2 text-lg font-semibold transition-all ${
+                    tookMed === val ? `${cls} scale-105` : 'border-gray-200 text-slate-600 hover:border-gray-300'
                   }`}
                 >
                   {label}
@@ -208,8 +208,8 @@ export default function PatientHome() {
                 <button
                   key={String(val)}
                   onClick={() => setNeedsContact(needsContact === val ? null : val)}
-                  className={`flex-1 py-4 rounded-card border-2 text-base font-semibold transition-all ${
-                    needsContact === val ? 'border-brand-500 bg-brand-50 text-brand-700 scale-105' : 'border-gray-200 text-slate-500 hover:border-gray-300'
+                  className={`flex-1 py-4 rounded-card border-2 text-lg font-semibold transition-all ${
+                    needsContact === val ? 'border-brand-500 bg-brand-50 text-brand-700 scale-105' : 'border-gray-200 text-slate-600 hover:border-gray-300'
                   }`}
                 >
                   {label}
@@ -230,7 +230,7 @@ export default function PatientHome() {
 
           <button
             onClick={() => submitCheckIn(false)}
-            className="w-full text-sm text-slate-400 hover:text-slate-600 py-1"
+            className="w-full min-h-[60px] text-lg font-semibold text-slate-700 hover:text-navy underline underline-offset-4"
           >
             Skip questions and submit
           </button>
@@ -244,9 +244,9 @@ export default function PatientHome() {
             ✓
           </div>
           <h2 className="text-2xl font-bold text-navy">Thanks for checking in!</h2>
-          <p className="text-slate-500 text-lg">Your caregiver has been updated. Have a wonderful day.</p>
+          <p className="text-slate-600 text-lg">Your caregiver has been updated. Have a wonderful day.</p>
           <div className="mt-2 pt-3 border-t border-gray-100">
-            <p className="text-sm text-slate-400">
+            <p className="text-lg text-slate-600">
               Checked in at {new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
             </p>
           </div>
@@ -271,7 +271,7 @@ export default function PatientHome() {
             </>
           )}
           <p className="text-lg font-semibold text-red-700 mt-2">
-            If this is an emergency, call 911 now.
+            If you are badly hurt or very unwell, call 911.
           </p>
           <div className="flex flex-col gap-3 pt-2">
             <a href="tel:911" className="flex items-center justify-center min-h-[60px] rounded-btn bg-red-600 text-white text-xl font-bold">
@@ -299,7 +299,7 @@ export default function PatientHome() {
         if (!hasMoodData) return null
         return (
           <div className="bg-white rounded-card shadow-card border border-gray-100 p-5">
-            <h3 className="font-bold text-navy text-base mb-3">Your Week</h3>
+            <h3 className="font-bold text-navy text-lg mb-3">Your Week</h3>
             <div className="flex gap-2">
               {last7.map(date => {
                 const ci = ciByDate[date]
@@ -309,17 +309,17 @@ export default function PatientHome() {
                 const d = new Date(date + 'T00:00:00')
                 return (
                   <div key={date} className="flex-1 flex flex-col items-center gap-1">
-                    <div className={`h-10 w-full rounded-btn border-2 flex items-center justify-center text-base ${moodBg} ${isToday ? 'ring-2 ring-brand-400 ring-offset-1' : ''}`}>
-                      {moodEmoji ?? (ci?.status === 'completed' ? <span className="text-xs text-slate-400">✓</span> : null)}
+                    <div className={`h-10 w-full rounded-btn border-2 flex items-center justify-center text-lg ${moodBg} ${isToday ? 'ring-2 ring-brand-400 ring-offset-1' : ''}`}>
+                      {moodEmoji ?? (ci?.status === 'completed' ? <span className="text-lg text-slate-600">✓</span> : null)}
                     </div>
-                    <span className="text-[10px] text-slate-400">{d.toLocaleDateString('en-US', { weekday: 'narrow' })}</span>
+                    <span className="text-lg text-slate-600">{d.toLocaleDateString('en-US', { weekday: 'narrow' })}</span>
                   </div>
                 )
               })}
             </div>
             <div className="flex gap-3 mt-2.5">
               {(['😊 Good', '😐 Okay', '😔 Not great'] as const).map(label => (
-                <span key={label} className="text-[10px] text-slate-400">{label}</span>
+                <span key={label} className="text-lg text-slate-600">{label}</span>
               ))}
             </div>
           </div>
@@ -343,7 +343,7 @@ export default function PatientHome() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-navy">{r.title}</p>
-                  <p className="text-sm text-slate-500">{r.time}</p>
+                  <p className="text-lg text-slate-600">{r.time}</p>
                 </div>
               </div>
             ))}
@@ -360,12 +360,12 @@ export default function PatientHome() {
           {upcomingAppts.map(a => (
             <div key={a.id} className="p-3 bg-brand-50 rounded-btn border border-brand-100">
               <p className="font-bold text-navy text-lg">{a.title}</p>
-              {a.doctor_name && <p className="text-slate-500">{a.doctor_name}</p>}
+              {a.doctor_name && <p className="text-slate-600">{a.doctor_name}</p>}
               <p className="text-brand-700 font-semibold mt-1">
                 {formatDate(a.appointment_date)} · {a.appointment_time}
               </p>
               {a.transportation_needed && (
-                <p className="text-amber-600 text-sm mt-1">🚗 Transportation arranged</p>
+                <p className="text-amber-800 text-lg mt-1">🚗 Transportation arranged</p>
               )}
             </div>
           ))}
@@ -375,13 +375,13 @@ export default function PatientHome() {
       {/* Emergency contact */}
       {patient.emergency_contact_name && (
         <div className="bg-white rounded-card shadow-card border border-red-100 p-5">
-          <h3 className="font-bold text-red-700 text-base mb-3 flex items-center gap-2">
-            <Phone size={16} /> Emergency Contact
+          <h3 className="font-bold text-red-700 text-lg mb-3 flex items-center gap-2">
+            <Phone size={16} aria-hidden /> Your contact person
           </h3>
           <p className="font-bold text-navy text-xl">{patient.emergency_contact_name}</p>
           <a
             href={`tel:${patient.emergency_contact_phone}`}
-            className="mt-2 flex items-center justify-center gap-2 w-full py-3.5 bg-red-500 hover:bg-red-600 text-white font-bold rounded-card text-lg transition-colors active:scale-95"
+            className="mt-2 flex items-center justify-center gap-2 w-full min-h-[60px] py-3.5 bg-red-700 hover:bg-red-800 text-white font-bold rounded-card text-lg transition-colors active:scale-95"
           >
             <Phone size={20} /> {patient.emergency_contact_phone}
           </a>
@@ -391,7 +391,7 @@ export default function PatientHome() {
       {/* Care Team */}
       {myCaretaker && (
         <div className="bg-white rounded-card shadow-card border border-brand-100 p-5">
-          <h3 className="font-bold text-navy text-base mb-3 flex items-center gap-2">
+          <h3 className="font-bold text-navy text-lg mb-3 flex items-center gap-2">
             <UserCheck size={16} className="text-brand-500" /> Your Care Team
           </h3>
           <div className="flex items-center gap-3">
@@ -400,9 +400,9 @@ export default function PatientHome() {
             </div>
             <div>
               <p className="font-bold text-navy text-lg">{myCaretaker.full_name}</p>
-              <p className="text-slate-500">{myCaretaker.email}</p>
+              <p className="text-slate-600">{myCaretaker.email}</p>
               {myCaretaker.phone && (
-                <a href={`tel:${myCaretaker.phone}`} className="text-brand-600 font-semibold text-sm mt-0.5 block">
+                <a href={`tel:${myCaretaker.phone}`} className="mt-2 inline-flex items-center gap-2 min-h-[60px] min-w-[60px] px-4 rounded-btn border-2 border-brand-200 text-brand-700 font-semibold text-lg">
                   {myCaretaker.phone}
                 </a>
               )}

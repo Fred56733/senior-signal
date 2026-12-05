@@ -25,14 +25,15 @@ export default function PatientNotes() {
         <EmptyState
           icon={<FileText size={24} />}
           title="No notes yet."
-          description="Your caregiver will share updates and messages here."
+          description="Notes from your caregiver will show here."
+          large
         />
       ) : (
         <div className="space-y-4">
           {notes.map(note => (
             <div key={note.id} className="card space-y-2">
               <p className="text-lg text-navy leading-relaxed">{note.note_text}</p>
-              <p className="text-sm text-slate-400">{timeAgo(note.created_at)}</p>
+              <p className="text-lg text-slate-600">{timeAgo(note.created_at)}</p>
             </div>
           ))}
         </div>

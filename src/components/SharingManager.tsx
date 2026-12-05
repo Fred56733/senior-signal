@@ -55,8 +55,8 @@ export function SharingManager({ large = false }: { large?: boolean }) {
   const [busy, setBusy] = useState(false)
 
   const t = large
-    ? { h2: 'text-xl', body: 'text-lg', small: 'text-base', btn: 'min-h-[60px] px-5 text-lg' }
-    : { h2: 'text-lg', body: 'text-base', small: 'text-sm', btn: 'min-h-[44px] px-4 text-sm' }
+    ? { h2: 'text-xl', body: 'text-lg', small: 'text-lg', muted: 'text-slate-600', btn: 'min-h-[60px] min-w-[60px] px-5 text-lg' }
+    : { h2: 'text-lg', body: 'text-base', small: 'text-sm', muted: 'text-slate-400', btn: 'min-h-[44px] px-4 text-sm' }
 
   const call = async (fn: string, args: Record<string, unknown>, ok: string) => {
     setBusy(true)
@@ -133,7 +133,7 @@ export function SharingManager({ large = false }: { large?: boolean }) {
                       return (
                         <li key={c.key} className="flex items-center gap-2">
                           {yes ? <Check size={18} className="text-green-600" aria-hidden /> : <X size={18} className="text-slate-300" aria-hidden />}
-                          <span className={yes ? '' : 'text-slate-400'}>{c.label}</span>
+                          <span className={yes ? '' : t.muted}>{c.label}</span>
                           <span className="sr-only">{yes ? ': can see' : ': cannot see'}</span>
                         </li>
                       )

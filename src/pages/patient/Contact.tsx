@@ -21,18 +21,18 @@ export default function PatientContact() {
     <div className="px-4 py-6 max-w-lg mx-auto space-y-5">
       <h1 className="text-2xl font-bold text-navy">Contact &amp; Help</h1>
 
-      {/* Emergency */}
+      {/* Contact person (stored as the emergency contact) */}
       {patient?.emergency_contact_name && (
         <div className="card bg-red-50 border-red-200 space-y-3">
           <div className="flex items-center gap-2">
             <AlertTriangle size={18} className="text-red-600" />
-            <h2 className="font-bold text-red-800 text-lg">Emergency Contact</h2>
+            <h2 className="font-bold text-red-800 text-lg">Your contact person</h2>
           </div>
           <div>
             <p className="font-semibold text-navy text-xl">{patient.emergency_contact_name}</p>
             <a
               href={`tel:${patient.emergency_contact_phone}`}
-              className="flex items-center gap-2 mt-2 bg-red-500 hover:bg-red-600 text-white px-5 py-4 rounded-card text-lg font-bold transition-colors"
+              className="flex items-center gap-2 mt-2 min-h-[60px] bg-red-700 hover:bg-red-800 text-white px-5 py-4 rounded-card text-lg font-bold transition-colors"
             >
               <Phone size={22} /> {patient.emergency_contact_phone}
             </a>
@@ -49,7 +49,7 @@ export default function PatientContact() {
           </div>
           <p className="text-xl font-semibold text-navy">{patient.primary_doctor}</p>
           {patient.preferred_hospital && (
-            <p className="text-slate-500">{patient.preferred_hospital}</p>
+            <p className="text-slate-600">{patient.preferred_hospital}</p>
           )}
         </div>
       )}
@@ -60,7 +60,7 @@ export default function PatientContact() {
           <MessageCircle size={22} className="text-brand-600" />
         </div>
         <h2 className="font-semibold text-navy text-lg">Need to reach your caregiver?</h2>
-        <p className="text-slate-500">Tap the button below and your caregiver will be notified right away.</p>
+        <p className="text-slate-600">Tap the button below and your caregiver will be notified right away.</p>
 
         {contacted ? (
           <div className="flex items-center justify-center gap-2 py-4 text-green-700 bg-green-50 rounded-card">

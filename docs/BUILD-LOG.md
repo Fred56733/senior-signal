@@ -4,7 +4,35 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
-## 2026-12-05 — One-command scenario run (item 10) and an S8 fix
+## 2026-12-05 — Accessibility and reading level of the patient portal (item 11)
+
+- **Generated:** `scripts/a11y-check.mjs` (`npm run check:a11y`). It runs a real browser at 360 px as the demo resident over all 6 patient screens, plus the check-in buttons and the "How are you feeling?" step. It checks:
+  - axe-core with WCAG 2.1 A/AA rules, which includes the 4.5:1 contrast check;
+  - all visible text is at least 18 px;
+  - every tap target is at least 60×60 px;
+  - no sideways scrolling at 360 px;
+  - sentences on screen read at Flesch-Kincaid grade 8 or below, using the same formula as the database;
+  - no alarming words.
+- **To measure the check-in steps without writing to the hosted database,** the script answers the browser's check-in read with "none yet". It stops at the mood step without submitting.
+- **Baseline before fixes:** 23 failures, but no axe structural violations, and every screen already fit 360 px. The failures:
+  - contrast: grey helper text at 2.4–2.6:1, light-blue nav at 3.0:1, white on the red buttons at 3.8:1;
+  - most secondary text at 10–16 px;
+  - targets below 60 px: "Sign out", the phone links, "Mark done", "Skip questions", and the 6-item bottom nav (54 px wide each);
+  - the word "emergency" twice.
+- **Fixes:**
+  - The patient portal's base text is now 18 px, and grey text was darkened to slate-600.
+  - The header is brand-700, the red buttons are red-700, and amber text is amber-800.
+  - The bottom nav is a 3 × 2 grid (120 × 64 px items with 18 px labels). "Appointments" is now labelled "Calendar" so it fits.
+  - Phone numbers, "Sign out", "Mark done" and "Skip questions" are 60 px targets.
+  - The empty states have a large version.
+  - Calmer wording:
+    - "If this is an emergency, call 911 now." became "If you are badly hurt or very unwell, call 911." The 911 button is unchanged.
+    - "Emergency Contact" became "Your contact person".
+- **Result:** all checks pass for Helen and for Robert.
+- **How reading level is measured:** it is graded over sentences (paragraphs, list items, headings, labels with 4+ words), not over names, dates and button labels. Those have no sentences, so grading them gave a meaningless grade 12.
+- **Not changed:** the server's `submit_check_in` still returns the old guidance text in its response, but the app does not display it; the screen text comes from the app.
+
+
 
 - **Generated:**
   - `tests/scenarios/acceptance.test.mjs`: S1–S8, each following the design's §8.4 wording.
