@@ -4,7 +4,25 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
-## 2026-12-05 — Audit log written by the database (item 8; item 9 badge fix)
+## 2026-12-05 — Security properties (item 12)
+
+- **Generated:** `scripts/security-check.mjs` (`npm run check:security`, 25 checks) and `docs/SECURITY.md`.
+- **Checked on the hosted project (all pass):**
+  - **Transport:** https only; TLS 1.3 by default, TLS 1.2 accepted, TLS 1.1 refused by the server; plain http gets a 301 redirect to https.
+  - **Keys:** the only key in the built app is the anon key. There is no LLM key or service-role reference in the bundle, and no secret in any tracked file.
+  - **URLs:** route parameters are ids only, and all 7 dynamic links interpolate only `.id`. No query string carries personal or health data.
+  - **Not signed in:** 0 rows from six sensitive tables; opening a record and deleting audit entries are refused; sign-up is turned off.
+  - **Sessions:** the staff idle limit is 30 minutes.
+- **Admin view of failed logins and denied access:** done in item 8 (Audit Log filters).
+- **Interpretation:** "no identifiers in URLs" is read as no *patient* identifiers (name, date of birth, contact details, health data). Random record ids stay in URLs, because the design's own FR-01 test opens Helen's record by URL and expects it to be refused and logged.
+- **Honest limits written down:**
+  - Encryption at rest is Supabase's statement, not verified here, and there is no field-level encryption.
+  - Admin MFA is not implemented.
+  - The idle timeout is enforced in the browser only.
+  - The minimum password length comes from the Supabase settings.
+  - RLS-filtered table reads are not logged; the logged functions are.
+
+
 
 - **Generated:**
   - Migration `..._1000_audit_triggers.sql` and `tests/db/audit.test.mjs` (17 tests: the 12 known actions plus limits).

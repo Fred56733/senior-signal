@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test:db": "node --test --test-reporter=spec 'tests/db/*.test.mjs'",
     "db:seed": "node --env-file=.env.local --env-file=.env.server.local scripts/seed.mjs",
-    "smoke:remote": "node --env-file=.env.local scripts/smoke-remote.mjs"
+    "smoke:remote": "node --env-file=.env.local scripts/smoke-remote.mjs",
+    "check:security": "vite build --logLevel warn && node --env-file=.env.local scripts/security-check.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
