@@ -102,6 +102,20 @@ for (const st of STATES) {
       .map(el => { const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height),
         label: (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.tagName).trim().slice(0, 30) } })
     const tooSmall = targets.filter(t => t.h < MIN_TARGET_PX || t.w < MIN_TARGET_PX).map(t => `${t.w}×${t.h} "${t.label}"`)
+    // axe cannot judge text on a gradient (it reports "incomplete"), so check every
+    // colour stop of a gradient background against the text colour ourselves.
+    const rgb = c => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+    const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+    const gradientLow = []
+    for (const el of document.querySelectorAll('*')) {
+      const bg = getComputedStyle(el).backgroundImage
+      if (!bg.includes('gradient') || !visible(el) || !el.innerText?.trim()) continue
+      const fg = rgb(getComputedStyle(el).color)
+      const worst = Math.min(...(bg.match(/rgba?\([^)]+\)/g) ?? []).map(c => ratio(fg, rgb(c))))
+      if (worst < 4.5) gradientLow.push(`${worst.toFixed(2)}:1 "${el.innerText.trim().slice(0, 25)}"`)
+    }
     const main = document.querySelector('main') ?? document.body
     // Reading level applies to sentences people read (instructions, messages, notes),
     // not to names, dates and button labels, which have no sentences to grade.
@@ -109,10 +123,11 @@ for (const st of STATES) {
       .map(el => el.innerText.replace(/\s+/g, ' ').trim())
       .filter(t => t.split(' ').length >= 4)
       .map(t => /[.!?]$/.test(t) ? t : t + '.')
-    return { small, tooSmall, targets: targets.length, scrollW: document.documentElement.scrollWidth,
+    return { small, tooSmall, gradientLow, targets: targets.length, scrollW: document.documentElement.scrollWidth,
              text: main.innerText.replace(/\s+/g, ' ').trim(), prose: prose.join(' ') }
   }, { MIN_TEXT_PX, MIN_TARGET_PX })
 
+  check('contrast at least 4.5:1 on gradient backgrounds (every colour stop)', m.gradientLow.length === 0, m.gradientLow.join('; '))
   check(`all text at least ${MIN_TEXT_PX} px`, m.small.length === 0, `${m.small.length} too small${m.small.length ? ': ' + m.small.slice(0, 3).join('; ') : ''}`)
   check(`tap targets at least ${MIN_TARGET_PX}×${MIN_TARGET_PX} px`, m.tooSmall.length === 0, `${m.tooSmall.length} of ${m.targets} too small${m.tooSmall.length ? ': ' + m.tooSmall.slice(0, 3).join('; ') : ''}`)
   check(`fits ${WIDTH} px (no sideways scrolling)`, m.scrollW <= WIDTH, `${m.scrollW} px`)

@@ -4,7 +4,26 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
-## 2026-12-05 — Accessibility and reading level of the patient portal (item 11)
+## 2026-12-05 — Reset, run and demo path (item 13)
+
+- **Commands:**
+  - `npm start` runs the app.
+  - `npm test` runs S1–S8 and the supporting tests offline.
+  - `npm run reset` clears and reseeds the hosted demo data.
+  - `npm run verify` runs the tests plus the hosted security, smoke and accessibility checks.
+- **Generated:** `README.md` and `docs/DEMO.md`. The demo guide covers the accounts, S1–S8, and the five behaviours the brief names: AI service down, restricted note excluded, blocked draft, sweep stopped, revoke cancelling a draft.
+- **Seed:**
+  - Frank now has a resident login (`frank@example.com`), so S2 ("Frank taps I need help") can be shown live.
+  - His POA Gina has an approved link with check-ins and alerts. She approved it herself as his representative.
+- **Input log in the UI:** each AI draft has a **What the AI was given** list in the caretaker's review panel, so the restricted-note exclusion (S7) can be shown, not just tested.
+- **"Sweep stopped" demo:** done by switching the `missed-checkin-sweep` cron job off in the Supabase dashboard, which is the same thing a scheduler failure looks like. I chose not to add an in-app "pause sweep" control, because it would be a way to turn off missed-check-in detection.
+- **Contrast gap found while writing the demo:**
+  - The "I'm okay" and "Submit Check-In" buttons have gradient backgrounds. axe cannot measure those and reports them as "incomplete", not as failures.
+  - Measured by hand: white on their light end was 2.3:1 and 3.7:1.
+  - The colours are now darker (green-800 → green-700, blue-700 → blue-600).
+  - `check:a11y` now checks every colour stop of a gradient. Confirmed that it fails on the old colours and passes on the new ones.
+
+
 
 - **Generated:** `scripts/a11y-check.mjs` (`npm run check:a11y`). It runs a real browser at 360 px as the demo resident over all 6 patient screens, plus the check-in buttons and the "How are you feeling?" step. It checks:
   - axe-core with WCAG 2.1 A/AA rules, which includes the 4.5:1 contrast check;

@@ -19,7 +19,7 @@ interface Checks {
 interface Draft {
   id: string; family_link_id: string; recipient_id: string; status: string; text: string | null
   original_text: string | null; statements: { text: string; source_ids: string[] }[]; checks: Checks
-  input_record_ids: string[]; input_payload: { records: { id: string; type: string; date: string }[] } | null
+  input_record_ids: string[]; input_payload: { records: { id: string; type: string; date: string; status?: string; value?: string; text?: string; meal_slot?: string }[] } | null
   model_version: string | null; prompt_version: string | null; attempt_count: number
   reviewer_id: string | null; reason: string | null; created_at: string
 }
@@ -197,6 +197,25 @@ export function AiDraftsPanel({ patientId }: { patientId: string }) {
                 <ul className="mt-2 space-y-1">
                   {d.statements.map((s, i) => (
                     <li key={i}>“{s.text}” — {s.source_ids.length ? s.source_ids.map(id => recordLabel(d, id)).join(', ') : <span className="text-red-600">no source</span>}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+
+            {d.input_payload && (
+              <details className="text-xs text-slate-500">
+                <summary className="cursor-pointer">What the AI was given ({d.input_payload.records.length} records)</summary>
+                <p className="mt-2">
+                  Only what {name(d.recipient_id)} is allowed to see from the last 7 days. Private, staff-only and
+                  resident-only notes, medicine names and alert messages are never sent.
+                </p>
+                <ul className="mt-1 space-y-0.5">
+                  {d.input_payload.records.map(r => (
+                    <li key={r.id}>
+                      <span className="font-medium">{r.type.replace('_', ' ')}</span> · {r.date}
+                      {(r.status ?? r.value) && ` · ${r.status ?? r.value}${r.meal_slot ? ` (${r.meal_slot})` : ''}`}
+                      {r.text && ` · “${r.text}”`}
+                    </li>
                   ))}
                 </ul>
               </details>

@@ -43,6 +43,7 @@ const PEOPLE = [
   { key: 'nurse',  email: 'nurse@example.com',      name: 'Nina Patel',    role: 'nurse',     phone: '555-0103' },
   { key: 'robert', email: 'robert@example.com',     name: 'Robert Miller', role: 'patient' },
   { key: 'helen',  email: 'helen@example.com',      name: 'Helen Brooks',  role: 'patient' },
+  { key: 'frank',  email: 'frank@example.com',      name: 'Frank Romano',  role: 'patient' },  // S2: taps "I need help"
   { key: 'susan',  email: 'susan@example.com',      name: 'Susan Miller',  role: 'family' },  // Robert's daughter
   { key: 'laura',  email: 'laura@example.com',      name: 'Laura Brooks',  role: 'family' },  // Helen's daughter
   { key: 'mark',   email: 'mark@example.com',       name: 'Mark Brooks',   role: 'family' },  // Helen's son, not linked
@@ -112,7 +113,7 @@ async function main() {
       date_of_birth: '1943-06-21', phone: '555-0202', address: 'Room 112',
       checkin_deadline: '09:00', grace_minutes: 30, independence_mode: 'independent',
       representative_user_id: null, rep_document_ref: null, created_by: U.admin },
-    { id: P.frank, org_id: ORG, user_id: null, first_name: 'Frank', last_name: 'Romano',
+    { id: P.frank, org_id: ORG, user_id: U.frank, first_name: 'Frank', last_name: 'Romano',
       date_of_birth: '1946-11-02', phone: '555-0203', address: 'Room 118',
       checkin_deadline: '10:00', grace_minutes: 30, independence_mode: 'represented',
       representative_user_id: U.gina, rep_document_ref: 'POA-2026-014 (synthetic healthcare POA)', created_by: U.admin },
@@ -162,9 +163,13 @@ async function main() {
       // Design FR list gives check_in, care_status, alerts, notes; S7 (AI update to her) also needs ai_updates.
       categories: ['check_in', 'care_status', 'alerts', 'notes', 'ai_updates'], invited_by: U.maria,
       approved_by: U.helen, approved_at: now, decided_at: now, basis: 'patient', created_by: U.maria },
-    // Helen's son: invited, not approved → sees nothing until Helen approves (S6).
+    // Helen's son: invited, not approved → sees nothing until Helen approves (S5).
     { patient_id: P.helen, family_user_id: U.mark, invited_email: 'mark@example.com', relationship: 'son',
       status: 'invited', categories: ['check_in'], invited_by: U.maria, created_by: U.maria },
+    // Frank's POA: Frank is represented, so Gina decides his sharing and approved her own link (S2: she sees his alerts).
+    { patient_id: P.frank, family_user_id: U.gina, relationship: 'healthcare POA', status: 'approved',
+      categories: ['check_in', 'alerts'], invited_by: U.maria,
+      approved_by: U.gina, approved_at: now, decided_at: now, basis: 'representative: POA-2026-014', created_by: U.maria },
   ]).select('id, family_user_id'))
   const markLink = links.find(l => l.family_user_id === U.mark).id
 

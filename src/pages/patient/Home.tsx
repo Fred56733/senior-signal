@@ -136,7 +136,7 @@ export default function PatientHome() {
               onClick={handleIAmOkay}
               disabled={submitting}
               className="w-full py-6 px-6 rounded-card text-white font-bold text-xl transition-all duration-150 disabled:opacity-50 active:scale-95 shadow-md hover:shadow-lg"
-              style={{ background: 'linear-gradient(135deg, #16a34a, #22c55e)' }}
+              style={{ background: 'linear-gradient(135deg, #166534, #15803d)' }}
             >
               ✓  I'm okay
             </button>
@@ -223,7 +223,7 @@ export default function PatientHome() {
             onClick={() => submitCheckIn(false)}
             disabled={submitting}
             className="w-full py-4 rounded-card text-white font-bold text-lg transition-all disabled:opacity-50 active:scale-95"
-            style={{ background: submitting ? '#94a3b8' : 'linear-gradient(135deg, #2563eb, #3b82f6)' }}
+            style={{ background: submitting ? '#475569' : 'linear-gradient(135deg, #1d4ed8, #2563eb)' }}
           >
             {submitting ? 'Submitting…' : 'Submit Check-In →'}
           </button>
