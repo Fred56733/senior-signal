@@ -1,0 +1,47 @@
+# Build log (Work item 14)
+
+Running record of AI-generated code (accepted / edited / rejected) and of design
+changes forced by implementation. Newest first. "Developer review" marks code the
+brief requires the developer to review line by line.
+
+## 2026-12-05 — Item 1 (part): seed data and live verification
+
+- **Generated:** `scripts/seed.mjs` (`npm run db:seed`), `scripts/smoke-remote.mjs` (`npm run smoke:remote`).
+- **Seed:** 10 real Supabase Auth users (synthetic, shared demo password), 3 design residents, current-relative dates. Re-runnable: fixed IDs; activity rows for seeded patients are rebuilt; audit rows are never deleted.
+- **Removed from seed (vs mockData.ts):** Eleanor Davis, Marcus Webb, Sarah Johnson, all "Demo *" accounts — not in the design.
+- **Added, with reason:** second caretaker Dan Price (FR-01 unassigned-caretaker test); Frank's POA Gina Romano (represented mode, FR-07); nurse Nina Patel (R4).
+- **Deviation from FR table:** Helen's daughter also gets `ai_updates`. The FR list gives four categories, but S7 sends her an AI update, which I-10 requires that category for.
+- **S7 fixture:** Helen has a private note about memory that must never reach the AI or family.
+- **Verified live:** 26/26 checks as real signed-in users with only the public anon key. Covers Dan, Mark, Laura, Susan, Maria, nurse, Helen, Gina, admin, anon, and the denial audit entries.
+- **Found:** `audit_events.patient_id` is `on delete set null`, but the insert-only trigger refuses that update. So any patient with audit history cannot be hard-deleted. Acceptable (patients are deactivated, never deleted), but the FK should become `on delete restrict` for a clearer error.
+
+## 2026-12-05 — Item 2: access control (RLS)
+
+- **Generated:** `supabase/migrations/20261205000200_access_control.sql`, `tests/db/rls.test.mjs`, `tests/db/fixtures.mjs`, `tests/db/harness.mjs`.
+- **Developer review: PENDING.** Pushed to the hosted project before line-by-line review, at the developer's choice. Record the review outcome here.
+- **Tests:** 35 RLS tests, all roles, incl. unassigned caretaker, ended assignment, invited-not-approved son, forged link (R1.2), deactivated user, second org, anon.
+- **Test fixes, not control changes:** two failing tests were wrong (unordered audit rows; expected an error where RLS gives a 0-row update). The policies were not changed to make tests pass.
+- **Design decisions made during implementation:**
+  - Nurse scope defined (design §2 role table): org patients' health data and medication/help alerts only. No notes, appointments, reminders, family links, or drafts.
+  - Family has **no direct read** of `patients`/`care_info`. Name and categories come from `my_family_patients()` and `get_family_view()` (I-07), so unapproved categories are absent from the response.
+  - Family see only their **approved** links. An invited relative sees nothing, not even the pending link row.
+  - The representative sees the patient row and family links (to manage sharing), not care info.
+  - Independence and representative fields cannot be changed by any direct update, including by admins. Changes go only through the item 6 RPC (FR-07).
+  - Alerts, tasks, check-ins, family links, and drafts have no client write policies. Writes go through RPCs that enforce the state machines (items 4, 6, 7).
+- **Honest limit, denied-access logging:** RPC paths (`get_patient_record`, `get_family_view`) log `access.denied`. Direct table reads filtered by RLS are **not** logged: Postgres has no hook for hidden rows, and a failed statement rolls back its own trigger.
+
+## 2026-12-05 — Item 1 (part): schema
+
+- **Generated:** `supabase/migrations/20261205000100_core_schema.sql`, `tests/db/schema.test.mjs` (13 tests).
+- **Edited before applying:** removed `FORCE ROW LEVEL SECURITY`, which would have blocked the server-side history trigger.
+- **Design changes forced by implementation:**
+  - Added `organizations` and `profiles`. Supabase Auth needs a profile row, and "admin sees all in org" needs an org.
+  - Added a `medications` table, because CareStatusEntry has a `medication_id`.
+  - Added `owner_role` on alerts and tasks (R4 routes medication alerts to the nurse *role*).
+  - Added a `dedupe_key` on alerts and tasks for sweep idempotency (I-09).
+  - Added `meal_slot`, needed for "lunch skipped".
+  - Added `cancelled` to task status, so cancelling a draft can close its review task.
+  - Kept `appointments` and `reminders` tables for existing pages.
+  - Added `job_heartbeats` (R2.4).
+  - Not built: Handover (FR-09, deferred) and care ratings (not in design).
+- **Move off localStorage:** data moves to hosted Supabase Postgres (project `Senior Signal`). Test harness uses PGlite (in-process Postgres) so tests need no Docker or secrets.
