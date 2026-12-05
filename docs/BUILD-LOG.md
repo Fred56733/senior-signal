@@ -40,6 +40,13 @@ brief requires the developer to review line by line.
   - **Honest limit:** anyone can call it, so an entry means a failure was *reported*. It returns nothing, so it cannot reveal accounts, and it is capped at 10 per email and 300 in total per 10 minutes.
   - Successful logins come from Supabase Auth's own `last_sign_in_at` update and cannot be faked from the browser.
 - **Found while testing:** a late check-in on a missed day keeps the status "missed", so a status-only trigger would have missed it. The trigger now also watches `late` and `submitted_at`.
+- **Verified on the hosted project** (migration pushed, demo data reseeded):
+  - Real logins appear as `auth.login`, so Supabase Auth's update fires the trigger.
+  - A wrong password on the login page appears under "Failed logins" as "Not signed in · admin@example.com".
+  - Through the REST API, the admin's delete and the caretaker's update of audit entries changed 0 rows. Both are listed under "Edit/delete attempts". An anonymous delete got a permission error (42501).
+  - Helen pressed "I need help", and Maria's dashboard showed "Needs Help". After the alert was resolved, it showed "Helped".
+  - 0 console errors.
+- **Bug found by that check:** the first version fired the failed-login report with `void supabase.rpc(...)`. supabase-js sends a request only when it is awaited, so nothing was recorded. It is now awaited. No other call in the app has this pattern.
 - **Item 9 (developer decision):** a resident whose help request is resolved now shows "Helped" (green) instead of "Needs Help" all day. The check-in record stays `needs_help` for the history, and "checked in" counts include helped residents.
 
 ## 2026-12-05 — AI family update (items 7, 13)
