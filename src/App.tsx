@@ -35,6 +35,7 @@ import PatientHome from './pages/patient/Home'
 import PatientReminders from './pages/patient/Reminders'
 import PatientAppointments from './pages/patient/Appointments'
 import PatientContact from './pages/patient/Contact'
+import PatientSharing from './pages/patient/Sharing'
 import PatientNotes from './pages/patient/Notes'
 
 // Family pages
@@ -42,6 +43,7 @@ import FamilyDashboard from './pages/family/Dashboard'
 import FamilyUpdates from './pages/family/Updates'
 import FamilyAlerts from './pages/family/Alerts'
 import FamilySettings from './pages/family/Settings'
+import FamilySharing from './pages/family/Sharing'
 
 // Admin pages
 import AdminDashboard from './pages/admin/Dashboard'
@@ -127,6 +129,7 @@ function AppRoutes() {
         <Route path="appointments" element={<PatientAppointments />} />
         <Route path="notes" element={<PatientNotes />} />
         <Route path="contact" element={<PatientContact />} />
+        <Route path="sharing" element={<PatientSharing />} />
       </Route>
 
       {/* Family */}
@@ -141,6 +144,7 @@ function AppRoutes() {
         <Route path="updates" element={<FamilyUpdates />} />
         <Route path="alerts" element={<FamilyAlerts />} />
         <Route path="settings" element={<FamilySettings />} />
+        <Route path="sharing" element={<FamilySharing />} />
       </Route>
 
       {/* Admin */}

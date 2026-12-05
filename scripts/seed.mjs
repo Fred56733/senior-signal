@@ -154,7 +154,7 @@ async function main() {
   ]))
 
   const now = new Date().toISOString()
-  must('family_links')(await db.from('family_links').insert([
+  const links = must('family_links')(await db.from('family_links').insert([
     { patient_id: P.robert, family_user_id: U.susan, relationship: 'daughter', status: 'approved',
       categories: ['check_in', 'appointments'], invited_by: U.maria,
       approved_by: U.robert, approved_at: now, decided_at: now, basis: 'patient', created_by: U.maria },
@@ -164,8 +164,9 @@ async function main() {
       approved_by: U.helen, approved_at: now, decided_at: now, basis: 'patient', created_by: U.maria },
     // Helen's son: invited, not approved → sees nothing until Helen approves (S6).
     { patient_id: P.helen, family_user_id: U.mark, invited_email: 'mark@example.com', relationship: 'son',
-      status: 'invited', categories: [], invited_by: U.maria, created_by: U.maria },
-  ]))
+      status: 'invited', categories: ['check_in'], invited_by: U.maria, created_by: U.maria },
+  ]).select('id, family_user_id'))
+  const markLink = links.find(l => l.family_user_id === U.mark).id
 
   // Check-ins for the previous 6 days. Today is left open so the patient can check in.
   // Helen missed one day 3 days ago (history for the missed-check-in view).
@@ -235,8 +236,9 @@ async function main() {
   // Helen must decide on her son's request (I-06 creates this task).
   must('tasks')(await db.from('tasks').insert([
     { org_id: ORG, patient_id: P.helen, kind: 'link_request', owner_id: U.helen,
-      record_type: 'family_link', due_at: daysFromNow(14), reason_text: 'Mark Brooks asked to see your updates',
-      dedupe_key: `link_request:${P.helen}:${U.mark}`, created_by: U.maria },
+      record_type: 'family_link', record_id: markLink, due_at: daysFromNow(14),
+      reason_text: 'Mark Brooks asked to see updates about Helen Brooks',
+      dedupe_key: `link_request:${markLink}`, created_by: U.maria },
   ]))
 
   must('rule_configs')(await db.from('rule_configs').upsert({

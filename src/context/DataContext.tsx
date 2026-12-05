@@ -156,8 +156,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       if (firstError) throw firstError
 
       setPatientRows((pts.data ?? []) as PatientRow[])
-      setFamilyPatients(((fam.data ?? []) as { patient_id: string; full_name: string }[])
-        .map(f => toFamilyPatient(f.patient_id, f.full_name)))
+      setFamilyPatients(((fam.data ?? []) as { patient_id: string; full_name: string; categories: string[] }[])
+        .map(f => toFamilyPatient(f.patient_id, f.full_name, f.categories)))
       setCareInfo((ci.data ?? []) as CareInfoRow[])
       setCheckIns(((chk.data ?? []) as CheckInRow[]).map(toCheckIn))
       setAlerts(((al.data ?? []) as AlertRow[]).map(toAlert))

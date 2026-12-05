@@ -4,6 +4,30 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-05 — Family sharing (item 6)
+
+- **Generated:**
+  - Migration `..._0800_family_sharing.sql` and `tests/db/sharing.test.mjs` (27 tests).
+  - `src/components/SharingManager.tsx`, used by the patient's new "Sharing" tab and by a family "Sharing" tab that appears only for representatives.
+  - An invite form on the caretaker Family Access tab.
+  - `src/components/DecisionMakerModal.tsx`, opened by a "Decision-maker" button on admin Patients.
+- **Developer review: PENDING** for `..._0800_family_sharing.sql` (the brief requires the sharing check to be reviewed line by line).
+- **Rules:**
+  - Only the person who decides (the patient if independent, else the documented representative) can approve, decline, change categories or revoke. Caretakers and admins can only invite. Every refusal is logged and every decision is audited with prior and new values.
+  - Revocation is immediate on the server, because `family_can` requires an approved link. It also cancels unpublished AI drafts for that link. Removing only the `ai_updates` category cancels them too.
+  - Changing independence mode is admin-only and needs a reason and a document reference. Approvals made by the previous decider were already refused by R1.2. They now go back to "invited", with a task for the new decider, so the pause is visible instead of silent.
+  - Invites to emails without an account are kept, but cannot be approved until an account exists (signup is off; admins create accounts).
+- **UI fix found while testing:** the family dashboard showed "No upcoming appointments" to a relative who is not allowed to see appointments, which reads as a fact. It now shows only shared sections, plus a line saying what is shared.
+- **Verified in a real browser (hosted):**
+  - S6: Mark saw nothing; Helen approved check-in only on a phone-sized screen; Mark then saw only check-ins.
+  - S5: Maria invited Susan for Frank; Maria has no approve button; Gina (POA) got a Sharing tab and approved.
+  - Helen revoked Laura; on next load Laura sees no residents, and her data call returns nothing.
+  - The audit page shows invited, approved and revoked.
+  - 0 console errors.
+  - The demo data was reseeded afterwards.
+- **Known limit:** a family member's already-open page keeps what it showed until they refresh. Realtime does not send them the revoke, because they can no longer read that row. Every new request is refused.
+- **Test fixes, not control changes:** the family view key is `check_ins` (the test said `check_in`). The direct-write test now checks that the update matched no rows.
+
 ## 2026-12-05 — Missed check-in sweep, heartbeat, escalation (items 5, 9)
 
 - **Generated:** migration `..._0700_sweep.sql`, `tests/db/sweep.test.mjs` (17 tests), admin dashboard sweep-health line, and an "Escalated" badge on alert lists.

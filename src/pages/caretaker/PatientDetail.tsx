@@ -15,6 +15,7 @@ import { Input, Textarea } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { CareLog } from '../../components/CareLog'
+import { CATEGORIES, type Category } from '../../components/SharingManager'
 import { formatDate, timeAgo, capitalize } from '../../utils/helpers'
 import type { Note, NoteType } from '../../types'
 
@@ -69,11 +70,42 @@ export default function PatientDetail() {
       if (cancelled) return
       setAccess(error || (data && 'error' in data) ? 'denied' : 'ok')
     })
-    supabase.from('family_links').select('id, family_user_id, invited_email, relationship, status, categories, created_at')
-      .eq('patient_id', id).order('created_at')
-      .then(({ data }) => { if (!cancelled) setFamilyLinks((data ?? []) as FamilyLinkRow[]) })
+    loadLinks(id, () => cancelled)
     return () => { cancelled = true }
   }, [id])
+
+  const loadLinks = (pid: string, isCancelled: () => boolean = () => false) =>
+    supabase.from('family_links').select('id, family_user_id, invited_email, relationship, status, categories, created_at')
+      .eq('patient_id', pid).order('created_at')
+      .then(({ data }) => { if (!isCancelled()) setFamilyLinks((data ?? []) as FamilyLinkRow[]) })
+
+  // Invite (item 6): creates a pending request; only the resident or their
+  // representative can approve it, in their own portal.
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [invEmail, setInvEmail] = useState('')
+  const [invRel, setInvRel] = useState('')
+  const [invCats, setInvCats] = useState<Category[]>(['check_in'])
+  const [inviting, setInviting] = useState(false)
+  const INVITE_ERRORS: Record<string, string> = {
+    ALREADY_LINKED: 'This person already has a request or access for this resident.',
+    INVALID_EMAIL: 'Enter a valid email address.',
+    INVALID_RECIPIENT: 'That email belongs to a staff or patient account, not a family account.',
+    NO_DECIDER: 'Nobody can approve sharing for this resident yet. An admin must set the decision-maker.',
+    NOT_ALLOWED: 'Only assigned caretakers and admins can invite.',
+  }
+  const sendInvite = async () => {
+    if (!id) return
+    setInviting(true)
+    const { data, error } = await supabase.rpc('invite_family', {
+      p_patient_id: id, p_email: invEmail, p_relationship: invRel || null, p_categories: invCats })
+    setInviting(false)
+    if (error || data?.error) { toast(INVITE_ERRORS[data?.error] ?? 'Could not send the request.', 'error'); return }
+    toast(data.has_account
+      ? 'Request sent. The resident (or their representative) will be asked to approve it.'
+      : 'Request saved. This person needs an account before it can be approved.', 'success')
+    setInviteOpen(false); setInvEmail(''); setInvRel(''); setInvCats(['check_in'])
+    loadLinks(id)
+  }
 
   const patient = getPatient(id ?? '')
   if (access === 'checking') {
@@ -594,12 +626,40 @@ export default function PatientDetail() {
         {/* Family Access (read-only here; the resident approves sharing, FR-06) */}
         {tab === 'family' && (
           <div className="space-y-4">
-            <div>
+            <div className="flex items-start justify-between gap-3">
+             <div>
               <h2 className="font-semibold text-navy">Family Access</h2>
               <p className="text-xs text-slate-400 mt-0.5">
                 Family see only what {patient.first_name}{patient.first_name.endsWith('s') ? "'" : "'s"} sharing allows. Only {patient.first_name} (or a documented representative) can approve or change it.
               </p>
+             </div>
+              {(user?.role === 'admin' || user?.role === 'caretaker') && (
+                <Button size="sm" leftIcon={<Plus size={14} />} onClick={() => setInviteOpen(true)}>Invite family member</Button>
+              )}
             </div>
+            <Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title="Invite a family member" size="md">
+              <div className="space-y-4">
+                <Input label="Email" type="email" value={invEmail} onChange={e => setInvEmail(e.target.value)} placeholder="name@example.com" />
+                <Input label="Relationship (optional)" value={invRel} onChange={e => setInvRel(e.target.value)} placeholder="e.g. daughter" />
+                <fieldset>
+                  <legend className="text-sm font-medium text-slate-700 mb-1">Suggest what to share</legend>
+                  <p className="text-xs text-slate-500 mb-2">{patient.first_name} (or their representative) makes the final choice.</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {CATEGORIES.map(c => (
+                      <label key={c.key} className="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="checkbox" checked={invCats.includes(c.key)}
+                          onChange={() => setInvCats(v => v.includes(c.key) ? v.filter(x => x !== c.key) : [...v, c.key])} />
+                        {c.label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="flex justify-end gap-2">
+                  <Button variant="secondary" onClick={() => setInviteOpen(false)}>Cancel</Button>
+                  <Button onClick={sendInvite} disabled={inviting || !invEmail.trim()}>Send request</Button>
+                </div>
+              </div>
+            </Modal>
             {familyLinks.length === 0 ? (
               <EmptyState icon={<Users size={22} />} title="No family members linked." description="Family invitations require the resident's approval." />
             ) : (
@@ -613,7 +673,7 @@ export default function PatientDetail() {
                         {link.relationship && <span className="text-slate-400 font-normal"> · {link.relationship}</span>}
                       </p>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        {link.categories.length ? `Shares: ${link.categories.map(c => c.replace('_', ' ')).join(', ')}` : 'Nothing shared yet'}
+                        {link.status === 'invited' ? 'Suggested: ' : 'Shares: '}{link.categories.length ? link.categories.map(c => CATEGORIES.find(x => x.key === c)?.label ?? c).join(', ') : 'nothing yet'}
                       </p>
                     </div>
                     <Badge

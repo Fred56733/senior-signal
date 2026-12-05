@@ -116,12 +116,12 @@ export const toPatient = (r: PatientRow, ci: CareInfoRow | undefined, status: Pa
 })
 
 /** Minimal patient for family users, who may not read the patients table. */
-export const toFamilyPatient = (id: string, fullName: string): Patient => {
+export const toFamilyPatient = (id: string, fullName: string, categories: string[] = []): Patient => {
   const [first, ...rest] = fullName.split(' ')
   return {
     id, first_name: first, last_name: rest.join(' '), full_name: fullName, date_of_birth: '', age: 0,
     emergency_contact_name: '', emergency_contact_phone: '', status: 'pending',
-    created_by: '', created_at: '', updated_at: '',
+    created_by: '', created_at: '', updated_at: '', shared_categories: categories,
   }
 }
 

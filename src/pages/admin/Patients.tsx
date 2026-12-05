@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, UserCheck, Download } from 'lucide-react'
+import { Search, UserCheck, Download, Scale } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -8,6 +8,7 @@ import { Input } from '../../components/ui/Input'
 import { Modal } from '../../components/ui/Modal'
 import { timeAgo } from '../../utils/helpers'
 import { exportCsv } from '../../utils/exportCsv'
+import { DecisionMakerModal } from '../../components/DecisionMakerModal'
 
 export default function AdminPatients() {
   const {
@@ -17,6 +18,7 @@ export default function AdminPatients() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [assignPatient, setAssignPatient] = useState<string | null>(null)
+  const [decider, setDecider] = useState<{ id: string; name: string } | null>(null)
 
   const caretakers = getAllCaretakers()
 
@@ -145,6 +147,14 @@ export default function AdminPatients() {
                   >
                     Assign
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    leftIcon={<Scale size={13} />}
+                    onClick={() => setDecider({ id: patient.id, name: patient.full_name })}
+                  >
+                    Decision-maker
+                  </Button>
                   <Button size="sm" onClick={() => navigate(`/caretaker/patients/${patient.id}`)}>
                     View
                   </Button>
@@ -154,6 +164,8 @@ export default function AdminPatients() {
           )
         })}
       </div>
+
+      <DecisionMakerModal patientId={decider?.id ?? null} patientName={decider?.name ?? ''} onClose={() => setDecider(null)} />
 
       {/* Assign caretaker modal */}
       <Modal

@@ -1,8 +1,9 @@
 import React from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, FileText, Bell, Settings, Signal, LogOut } from 'lucide-react'
+import { LayoutDashboard, FileText, Bell, Settings, Signal, LogOut, ShieldCheck } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext'
+import { useSharingOverview } from '../SharingManager'
 
 const NAV = [
   { to: '/family',          icon: LayoutDashboard, label: 'Overview',  end: true },
@@ -14,6 +15,11 @@ const NAV = [
 export function FamilyLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  // Representatives (e.g. a POA) also decide sharing for the resident they represent.
+  const { data: decides } = useSharingOverview()
+  const nav = decides && decides.length > 0
+    ? [...NAV.slice(0, 3), { to: '/family/sharing', icon: ShieldCheck, label: 'Sharing' }, NAV[3]]
+    : NAV
 
   const handleLogout = () => { logout(); navigate('/') }
 
@@ -41,7 +47,7 @@ export function FamilyLayout() {
       {/* Nav tabs */}
       <div className="bg-white border-b border-gray-100">
         <nav className="max-w-3xl mx-auto px-4 flex gap-0">
-          {NAV.map(({ to, icon: Icon, label, end }) => (
+          {nav.map(({ to, icon: Icon, label, end }: typeof NAV[number]) => (
             <NavLink
               key={to}
               to={to}

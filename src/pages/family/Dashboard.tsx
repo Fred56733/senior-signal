@@ -56,6 +56,10 @@ export default function FamilyDashboard() {
             .filter(a => a.appointment_date >= today)
             .sort((a, b) => a.appointment_date.localeCompare(b.appointment_date))[0]
           const familyNotes = getNotesForPatient(patient.id, ['family_visible'])
+          // Show only what is shared. The server already withholds the rest; hiding the
+          // empty cards stops "no appointments" being read as a fact.
+          const shares = (c: string) => !patient.shared_categories || patient.shared_categories.includes(c)
+          const SHARE_LABEL: Record<string, string> = { check_in: 'daily check-in', care_status: 'meals and medicine', alerts: 'alerts', appointments: 'appointments', notes: 'shared notes', ai_updates: 'written updates' }
 
           return (
             <div key={patient.id} className="space-y-4">
@@ -89,10 +93,14 @@ export default function FamilyDashboard() {
                 </div>
               ))}
 
+              <p className="text-xs text-slate-500 -mt-1">
+                {patient.first_name} shares with you: {(patient.shared_categories ?? []).map(c => SHARE_LABEL[c] ?? c).join(', ') || 'nothing yet'}.
+              </p>
+
               {/* Status grid */}
               <div className="grid sm:grid-cols-2 gap-4">
                 {/* Check-in status */}
-                <div className="card">
+                {shares('check_in') && <div className="card">
                   <div className="flex items-center gap-2 mb-2">
                     <CheckCircle2 size={16} className="text-green-500" />
                     <h3 className="font-semibold text-navy">Today's Check-In</h3>
@@ -115,10 +123,10 @@ export default function FamilyDashboard() {
                   {lastCI && !todayCI && (
                     <p className="text-xs text-slate-400 mt-1">Last: {timeAgo(lastCI.created_at)}</p>
                   )}
-                </div>
+                </div>}
 
                 {/* Upcoming appointment */}
-                <div className="card">
+                {shares('appointments') && <div className="card">
                   <div className="flex items-center gap-2 mb-2">
                     <CalendarDays size={16} className="text-brand-500" />
                     <h3 className="font-semibold text-navy">Next Appointment</h3>
@@ -160,7 +168,7 @@ export default function FamilyDashboard() {
                   ) : (
                     <p className="text-sm text-slate-500">No upcoming appointments.</p>
                   )}
-                </div>
+                </div>}
               </div>
 
               {/* Emergency contact */}
@@ -178,7 +186,7 @@ export default function FamilyDashboard() {
               )}
 
               {/* 7-day check-in strip */}
-              {(() => {
+              {shares('check_in') && (() => {
                 const last7 = Array.from({ length: 7 }, (_, i) => {
                   const d = new Date()
                   d.setDate(d.getDate() - (6 - i))
@@ -256,7 +264,7 @@ export default function FamilyDashboard() {
               </div>
 
               {/* Caretaker updates */}
-              {familyNotes.length > 0 && (
+              {shares('notes') && familyNotes.length > 0 && (
                 <div className="card space-y-3">
                   <h3 className="font-semibold text-navy">Caretaker Updates</h3>
                   {familyNotes.slice(0, 3).map(note => (

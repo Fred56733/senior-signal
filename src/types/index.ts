@@ -65,6 +65,8 @@ export interface Patient {
   created_by: string
   created_at: string
   updated_at: string
+  /** Family view only: the categories this family member may see (R1.3). */
+  shared_categories?: string[]
 }
 
 // ─── PatientAccess ────────────────────────────────────────────────────────────

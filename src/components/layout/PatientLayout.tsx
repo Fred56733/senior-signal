@@ -1,6 +1,6 @@
 import React from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Home, Clock, CalendarDays, Phone, FileText, Signal, LogOut } from 'lucide-react'
+import { Home, Clock, CalendarDays, Phone, FileText, Signal, LogOut, Users } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext'
 
@@ -10,6 +10,7 @@ const NAV = [
   { to: '/patient/appointments', icon: CalendarDays,label: 'Appointments' },
   { to: '/patient/notes',        icon: FileText,    label: 'Notes' },
   { to: '/patient/contact',      icon: Phone,       label: 'Contact' },
+  { to: '/patient/sharing',      icon: Users,       label: 'Sharing' },
 ]
 
 export function PatientLayout() {
