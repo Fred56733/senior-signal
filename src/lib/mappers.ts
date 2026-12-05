@@ -142,6 +142,7 @@ export const toAlert = (r: AlertRow): Alert => ({
   id: r.id, patient_id: r.patient_id ?? '', alert_type: ALERT_TYPE[r.alert_type], severity: SEVERITY[r.severity],
   title: r.title, message: r.message ?? '', status: r.status, created_by: r.created_by ?? undefined,
   assigned_to: r.owner_id ?? undefined, created_at: r.created_at, resolved_at: r.resolved_at ?? undefined,
+  escalated_at: r.escalated_at ?? undefined,
 })
 
 export const toNote = (r: NoteRow): Note => ({

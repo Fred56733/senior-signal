@@ -189,7 +189,7 @@ export default function CaretakerDashboard() {
             </div>
             <div>
               <p className="text-sm font-bold text-red-800">
-                {urgentAlerts.length === 1 ? 'Urgent alert requires attention' : `${urgentAlerts.length} urgent alerts require attention`}
+                {urgentAlerts.length === 1 ? '1 urgent or high alert not yet picked up' : `${urgentAlerts.length} urgent or high alerts not yet picked up`}
               </p>
               <p className="text-xs text-red-600 mt-0.5">{urgentAlerts[0].title}</p>
             </div>
@@ -226,10 +226,10 @@ export default function CaretakerDashboard() {
         />
         <StatCard
           icon={Bell}
-          label="Active alerts"
+          label="New alerts"
           value={newAlerts.length}
           color={newAlerts.length > 0 ? 'bg-amber-500' : 'bg-slate-400'}
-          sub={urgentAlerts.length > 0 ? `${urgentAlerts.length} urgent` : 'none urgent'}
+          sub={`not yet picked up · ${urgentAlerts.length} urgent or high`}
         />
       </div>
 

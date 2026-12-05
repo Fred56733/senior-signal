@@ -147,6 +147,7 @@ export interface Alert {
   assigned_to?: string
   created_at: string
   resolved_at?: string
+  escalated_at?: string
 }
 
 // ─── Note ────────────────────────────────────────────────────────────────────

@@ -64,6 +64,9 @@ export default function AdminAlerts() {
                         <p className="font-medium text-navy text-sm">{alert.title}</p>
                         <Badge variant={alert.severity} />
                         <Badge variant={alert.status} />
+                        {alert.escalated_at && alert.status !== 'resolved' && (
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700" title="Not picked up within 15 minutes; sent to the admin">Escalated</span>
+                        )}
                       </div>
                       {patient && <p className="text-xs text-slate-500 mt-0.5">{patient.full_name}</p>}
                       <p className="text-sm text-slate-600 mt-1">{alert.message}</p>

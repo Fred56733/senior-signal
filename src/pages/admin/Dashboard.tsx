@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Users, CheckCircle2, AlertTriangle, Shield, TrendingUp, ArrowRight, Activity,
@@ -7,6 +7,35 @@ import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { timeAgo } from '../../utils/helpers'
+import { supabase } from '../../lib/supabase'
+
+// Health of the missed check-in sweep (item 5). The server also raises an
+// urgent alert when the sweep goes quiet; this line just makes it visible.
+function SweepHealth() {
+  const [status, setStatus] = useState<{ last_run: string | null; stale_minutes: number } | null>(null)
+  useEffect(() => {
+    const load = async () => {
+      const { data } = await supabase.rpc('sweep_status')
+      if (data && !data.error) setStatus(data)
+    }
+    load()
+    const t = setInterval(load, 60_000)
+    return () => clearInterval(t)
+  }, [])
+  if (!status) return null
+  const ageMin = status.last_run ? (Date.now() - new Date(status.last_run).getTime()) / 60000 : Infinity
+  const ok = ageMin < status.stale_minutes
+  return (
+    <div className={`flex items-center gap-2 text-xs px-3 py-2 rounded-btn ${ok ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+      <span className={`h-2 w-2 rounded-full ${ok ? 'bg-green-500' : 'bg-red-500 animate-pulse'}`} />
+      <span>
+        Missed check-in sweep (runs every 5 minutes):{' '}
+        {status.last_run ? `last ran ${timeAgo(status.last_run)}` : 'has never run'}
+        {!ok && ' — not running. Missed check-ins are not being detected.'}
+      </span>
+    </div>
+  )
+}
 
 function StatCard({ icon: Icon, label, value, color, sub }: {
   icon: React.ElementType; label: string; value: number | string; color: string; sub?: string
@@ -37,6 +66,8 @@ export default function AdminDashboard() {
   const totalPatients = patients.length
   const checkedInToday = patients.filter(p => p.status === 'checked_in').length
   const activeAlerts = alerts.filter(a => a.status !== 'resolved').length
+  // Definitions shown on screen (item 9): "active" = not resolved (new + in progress);
+  // the banner counts urgent or high alerts nobody has started yet (status new).
   const urgentAlerts = alerts.filter(a => a.status === 'new' && (a.severity === 'urgent' || a.severity === 'high')).length
 
   const recentActivity = [
@@ -66,13 +97,15 @@ export default function AdminDashboard() {
         </p>
       </div>
 
+      <SweepHealth />
+
       {/* Urgent banner */}
       {urgentAlerts > 0 && (
         <div className="bg-red-50 border border-red-200 rounded-card px-5 py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <AlertTriangle size={18} className="text-red-600 flex-shrink-0" />
             <p className="text-sm font-semibold text-red-800">
-              {urgentAlerts} urgent alert{urgentAlerts > 1 ? 's' : ''} across your patients
+              {urgentAlerts} urgent or high alert{urgentAlerts > 1 ? 's' : ''} not yet picked up
             </p>
           </div>
           <Button size="sm" variant="danger" onClick={() => navigate('/admin/alerts')}>View</Button>
@@ -84,7 +117,7 @@ export default function AdminDashboard() {
         <StatCard icon={Shield}       label="Caretakers"       value={caretakers.length}     color="bg-navy"        sub="active staff" />
         <StatCard icon={Users}        label="Total patients"   value={totalPatients}          color="bg-brand-600"   sub="under care" />
         <StatCard icon={CheckCircle2} label="Checked in today" value={checkedInToday}         color="bg-green-600"   sub={`of ${totalPatients}`} />
-        <StatCard icon={AlertTriangle}label="Active alerts"    value={activeAlerts}           color={activeAlerts > 0 ? 'bg-red-500' : 'bg-slate-400'} />
+        <StatCard icon={AlertTriangle}label="Active alerts"    value={activeAlerts}           color={activeAlerts > 0 ? 'bg-red-500' : 'bg-slate-400'} sub="new + in progress" />
       </div>
 
       {/* Main grid */}

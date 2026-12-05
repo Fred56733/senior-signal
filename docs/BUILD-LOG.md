@@ -4,6 +4,25 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-05 — Missed check-in sweep, heartbeat, escalation (items 5, 9)
+
+- **Generated:** migration `..._0700_sweep.sql`, `tests/db/sweep.test.mjs` (17 tests), admin dashboard sweep-health line, and an "Escalated" badge on alert lists.
+- **Developer review: PENDING** for `..._0700_sweep.sql` (the brief requires the sweep to be reviewed line by line).
+- **Design:**
+  - The sweep, escalation and watchdog are plain SQL functions in the `private` schema, run by pg_cron (sweep every 5 minutes; escalation and heartbeat check every minute). Clients cannot execute them (tested).
+  - Each function takes a "now" argument, so tests control time instead of waiting.
+  - **Idempotent:** one check-in row per patient per day, and dedupe keys on the alert (`missed_check_in:<patient>:<date>`) and the task. Two runs, or two overlapping runs, add nothing (tested).
+  - **Heartbeat:** every sweep run writes a `job_heartbeats` row, even when it finds nothing. If there is no heartbeat for 10 minutes (`rule_configs.heartbeat_stale_minutes`), each org's admin gets one urgent alert and task per outage.
+  - **Escalation:** urgent or high alerts still `new` after 15 minutes get `escalated_at`, an admin "escalation" task and an audit entry. Status is not changed, so the alert state machine still holds (tested: start then resolve works after escalation).
+  - **Honest limit:** the watchdog runs on the same pg_cron. If pg_cron or the database stops, nothing raises the alarm; that needs an outside monitor, which this prototype does not have.
+  - pg_cron is not available in the local test database, so the migration schedules jobs only where the extension exists. The tests call the functions directly.
+- **Item 9:** alert counts now have one stated definition.
+  - "Active" means new plus in progress.
+  - The banner counts urgent or high alerts "not yet picked up" (status new).
+  - The caretaker card is now "New alerts" instead of mislabelled "Active alerts".
+- **Test fixes, not control changes:** counts were limited to sweep-created alerts (dedupe-key prefix) because the fixtures already contain other alerts. The escalation tests start with no alerts because fixture alerts carry real-clock timestamps.
+- **Hosted:** pushed with your approval. The first run on push marked Robert and Frank missed and opened two high alerts for Maria.
+
 ## 2026-12-05 — Caretaker care log; MFA marked not implemented (items 3, 4)
 
 - **Generated:** `src/components/CareLog.tsx`, a new "Care Log" tab on the patient page.
