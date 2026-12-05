@@ -32,9 +32,9 @@ export default function Appointments() {
 
   const set = (key: string, val: string | boolean) => setForm(prev => ({ ...prev, [key]: val }))
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     if (!form.patient_id || !form.title.trim() || !form.appointment_date || !form.appointment_time || !user) return
-    addAppointment({ ...form, created_by: user.id })
+    if (!(await addAppointment(form))) return
     toast('Appointment saved.', 'success')
     setModal(false)
     setForm({ patient_id: '', title: '', doctor_name: '', location: '', appointment_date: '', appointment_time: '', notes: '', transportation_needed: false })

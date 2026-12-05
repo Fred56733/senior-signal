@@ -1,10 +1,11 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate, Navigate } from 'react-router-dom'
 import {
   ChevronLeft, Phone, Calendar, User, AlertTriangle, CheckCircle2,
   Clock, FileText, Heart, Users, Plus, Pencil, Trash2,
 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
+import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useError } from '../../context/ErrorContext'
 import { Badge } from '../../components/ui/Badge'
@@ -28,31 +29,58 @@ const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'family',       label: 'Family Access',icon: Users },
 ]
 
+interface FamilyLinkRow {
+  id: string
+  family_user_id: string | null
+  invited_email: string | null
+  relationship: string | null
+  status: 'invited' | 'approved' | 'declined' | 'revoked' | 'expired'
+  categories: string[]
+  created_at: string
+}
+
 export default function PatientDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
   const {
     getPatient, getPatientsForUser, checkIns, getRemindersForPatient, getAppointmentsForPatient,
-    getNotesForPatient, invites, addNote, deleteNote, addInvite,
+    getNotesForPatient, addNote, getUser,
   } = useData()
 
   const { toast } = useError()
   const [tab, setTab] = useState<Tab>('overview')
   const [noteModal, setNoteModal] = useState(false)
-  const [inviteModal, setInviteModal] = useState(false)
   const [noteText, setNoteText] = useState('')
   const [noteVis, setNoteVis] = useState<Note['visibility']>('caretaker_only')
   const [noteType, setNoteType] = useState<NoteType>('general')
-  const [inviteEmail, setInviteEmail] = useState('')
-  const [createdInviteLink, setCreatedInviteLink] = useState<string | null>(null)
-  const [linkCopied, setLinkCopied] = useState(false)
+  const [familyLinks, setFamilyLinks] = useState<FamilyLinkRow[]>([])
+
+  // Opening a record by URL goes through the logged server function, so an
+  // out-of-scope attempt is refused AND recorded in the audit log (FR-01).
+  const [access, setAccess] = useState<'checking' | 'ok' | 'denied'>('checking')
+  useEffect(() => {
+    if (!id) return
+    let cancelled = false
+    setAccess('checking')
+    supabase.rpc('get_patient_record', { p_patient_id: id }).then(({ data, error }) => {
+      if (cancelled) return
+      setAccess(error || (data && 'error' in data) ? 'denied' : 'ok')
+    })
+    supabase.from('family_links').select('id, family_user_id, invited_email, relationship, status, categories, created_at')
+      .eq('patient_id', id).order('created_at')
+      .then(({ data }) => { if (!cancelled) setFamilyLinks((data ?? []) as FamilyLinkRow[]) })
+    return () => { cancelled = true }
+  }, [id])
 
   const patient = getPatient(id ?? '')
-  if (!patient) {
+  if (access === 'checking') {
+    return <div className="px-5 py-10 text-center text-slate-400 text-sm">Loading…</div>
+  }
+  if (access === 'denied' || !patient) {
     return (
       <div className="px-5 py-10 text-center">
-        <p className="text-slate-500">Patient not found.</p>
+        <p className="text-slate-500">This record isn't available to you.</p>
         <Button className="mt-4" onClick={() => navigate('/caretaker/patients')}>Back to Patients</Button>
       </div>
     )
@@ -71,36 +99,17 @@ export default function PatientDetail() {
   const patientReminders = getRemindersForPatient(patient.id).filter(r => r.status === 'active')
   const patientAppointments = getAppointmentsForPatient(patient.id)
     .sort((a, b) => a.appointment_date.localeCompare(b.appointment_date))
-  const patientNotes = getNotesForPatient(patient.id, undefined, user?.id)
-  const patientInvites = invites.filter(i => i.patient_id === patient.id)
+  const patientNotes = getNotesForPatient(patient.id)
 
-  const handleAddNote = () => {
+  const handleAddNote = async () => {
     if (!noteText.trim() || !user) return
-    addNote({ patient_id: patient.id, created_by: user.id, note_text: noteText.trim(), visibility: noteVis, note_type: noteType })
+    const saved = await addNote({ patient_id: patient.id, note_text: noteText.trim(), visibility: noteVis, note_type: noteType })
+    if (!saved) return
     toast('Note saved.', 'success')
     setNoteText('')
     setNoteVis('caretaker_only')
     setNoteType('general')
     setNoteModal(false)
-  }
-
-  const handleInvite = () => {
-    if (!inviteEmail.trim() || !user) return
-    const token = btoa(JSON.stringify({ pid: patient.id, pname: patient.first_name, email: inviteEmail.trim() }))
-    addInvite({
-      patient_id: patient.id, invited_email: inviteEmail.trim(), invited_by: user.id,
-      invite_status: 'pending', invite_token: token,
-    })
-    setCreatedInviteLink(`${window.location.origin}/invite/${token}`)
-    setInviteEmail('')
-  }
-
-  const handleCopyLink = () => {
-    if (!createdInviteLink) return
-    navigator.clipboard.writeText(createdInviteLink).then(() => {
-      setLinkCopied(true)
-      setTimeout(() => setLinkCopied(false), 2000)
-    })
   }
 
   return (
@@ -434,9 +443,6 @@ export default function PatientDetail() {
             <div className={`card ${note.note_type === 'handover' ? 'border-amber-200 bg-amber-50/40' : note.note_type === 'incident' ? 'border-red-200 bg-red-50/30' : ''}`}>
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm text-slate-700 flex-1">{note.note_text}</p>
-                <button onClick={() => { deleteNote(note.id); toast('Note deleted.', 'info') }} className="text-slate-300 hover:text-red-400 flex-shrink-0">
-                  <Trash2 size={14} />
-                </button>
               </div>
               <div className="flex items-center gap-2 mt-2 text-xs flex-wrap">
                 <span className="text-slate-400">{timeAgo(note.created_at)}</span>
@@ -581,69 +587,39 @@ export default function PatientDetail() {
           </div>
         )}
 
-        {/* Family Access */}
+        {/* Family Access (read-only here; the resident approves sharing, FR-06) */}
         {tab === 'family' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div>
               <h2 className="font-semibold text-navy">Family Access</h2>
-              <Button size="sm" leftIcon={<Plus size={14} />} onClick={() => setInviteModal(true)}>
-                Invite Family
-              </Button>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Family see only what {patient.first_name}{patient.first_name.endsWith('s') ? "'" : "'s"} sharing allows. Only {patient.first_name} (or a documented representative) can approve or change it.
+              </p>
             </div>
-            {patientInvites.length === 0 ? (
-              <EmptyState icon={<Users size={22} />} title="No family members connected." description="Invite a family member by email." />
+            {familyLinks.length === 0 ? (
+              <EmptyState icon={<Users size={22} />} title="No family members linked." description="Family invitations require the resident's approval." />
             ) : (
-              patientInvites.map(inv => (
-                <div key={inv.id} className="card flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-medium text-navy">{inv.invited_email}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">Invited {timeAgo(inv.created_at)}</p>
+              familyLinks.map(link => {
+                const person = getUser(link.family_user_id ?? undefined)
+                return (
+                  <div key={link.id} className="card flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-navy">
+                        {person?.full_name ?? link.invited_email ?? 'Family member'}
+                        {link.relationship && <span className="text-slate-400 font-normal"> · {link.relationship}</span>}
+                      </p>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {link.categories.length ? `Shares: ${link.categories.map(c => c.replace('_', ' ')).join(', ')}` : 'Nothing shared yet'}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={link.status === 'approved' ? 'checked_in' : link.status === 'invited' ? 'pending' : 'inactive'}
+                      label={link.status === 'invited' ? 'Awaiting approval' : capitalize(link.status)}
+                    />
                   </div>
-                  <Badge
-                    variant={inv.invite_status === 'accepted' ? 'checked_in' : inv.invite_status === 'expired' ? 'inactive' : 'pending'}
-                    label={capitalize(inv.invite_status)}
-                  />
-                </div>
-              ))
+                )
+              })
             )}
-            <Modal
-              open={inviteModal}
-              onClose={() => { setInviteModal(false); setCreatedInviteLink(null) }}
-              title="Invite Family Member"
-              size="sm"
-            >
-              {createdInviteLink ? (
-                <div className="space-y-4">
-                  <p className="text-sm text-slate-600">
-                    Invite created! Share this link with the family member:
-                  </p>
-                  <div className="bg-gray-50 border border-gray-200 rounded-btn px-3 py-2.5 text-xs text-slate-600 break-all font-mono">
-                    {createdInviteLink}
-                  </div>
-                  <Button fullWidth onClick={handleCopyLink}>
-                    {linkCopied ? 'Copied!' : 'Copy Link'}
-                  </Button>
-                  <Button fullWidth variant="secondary" onClick={() => { setInviteModal(false); setCreatedInviteLink(null) }}>
-                    Done
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <Input
-                    label="Family member's email"
-                    type="email"
-                    value={inviteEmail}
-                    onChange={e => setInviteEmail(e.target.value)}
-                    placeholder="jane@example.com"
-                  />
-                  <p className="text-xs text-slate-400">They will be able to view {patient.first_name}'s status and updates.</p>
-                  <div className="flex gap-2 justify-end">
-                    <Button variant="secondary" onClick={() => setInviteModal(false)}>Cancel</Button>
-                    <Button onClick={handleInvite} disabled={!inviteEmail.trim()}>Generate Link</Button>
-                  </div>
-                </div>
-              )}
-            </Modal>
           </div>
         )}
       </div>

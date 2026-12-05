@@ -2,37 +2,27 @@ import React, { useState } from 'react'
 import { Users, UserCheck, UserX, Shield } from 'lucide-react'
 import { useError } from '../../context/ErrorContext'
 import { Button } from '../../components/ui/Button'
-import { MOCK_USERS } from '../../data/mockData'
+import { useData } from '../../context/DataContext'
+import { useAuth } from '../../context/AuthContext'
 
-const DEACTIVATED_KEY = 'ss_deactivated_users'
+type RoleFilter = 'all' | 'caretaker' | 'nurse' | 'family' | 'patient'
 
-function loadDeactivated(): string[] {
-  try { return JSON.parse(localStorage.getItem(DEACTIVATED_KEY) ?? '[]') } catch { return [] }
-}
-
-function saveDeactivated(ids: string[]): void {
-  localStorage.setItem(DEACTIVATED_KEY, JSON.stringify(ids))
-}
-
-type RoleFilter = 'all' | 'caretaker' | 'family'
-
+// Deactivation runs on the server (set_user_active): the account loses all
+// data access immediately and the change is written to the audit log.
 export default function UserManagement() {
   const { toast } = useError()
-  const [deactivated, setDeactivated] = useState<string[]>(loadDeactivated)
+  const { profiles, setUserActive } = useData()
+  const { user: me } = useAuth()
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
 
-  const managedUsers = MOCK_USERS.filter(u => u.role === 'caretaker' || u.role === 'family')
+  const managedUsers = profiles.filter(u => u.id !== me?.id && u.role !== 'admin')
   const filtered = roleFilter === 'all' ? managedUsers : managedUsers.filter(u => u.role === roleFilter)
 
-  const isDeactivated = (id: string) => deactivated.includes(id)
+  const isDeactivated = (id: string) => profiles.find(p => p.id === id)?.active === false
 
-  const toggleUser = (userId: string, name: string) => {
+  const toggleUser = async (userId: string, name: string) => {
     const wasDeactivated = isDeactivated(userId)
-    const updated = wasDeactivated
-      ? deactivated.filter(id => id !== userId)
-      : [...deactivated, userId]
-    setDeactivated(updated)
-    saveDeactivated(updated)
+    if (!(await setUserActive(userId, wasDeactivated))) return
     toast(
       wasDeactivated ? `${name}'s account has been reactivated.` : `${name}'s account has been deactivated.`,
       wasDeactivated ? 'success' : 'warning',
@@ -58,7 +48,7 @@ export default function UserManagement() {
 
       {/* Role filter */}
       <div className="flex gap-2 flex-wrap">
-        {(['all', 'caretaker', 'family'] as const).map(r => (
+        {(['all', 'caretaker', 'nurse', 'patient', 'family'] as const).map(r => (
           <button
             key={r}
             onClick={() => setRoleFilter(r)}
@@ -66,7 +56,7 @@ export default function UserManagement() {
               roleFilter === r ? 'bg-brand-600 text-white' : 'bg-white border border-gray-200 text-slate-600 hover:bg-gray-50'
             }`}
           >
-            {r === 'all' ? 'All Users' : r === 'caretaker' ? 'Caretakers' : 'Family Members'}
+            {{ all: 'All Users', caretaker: 'Caretakers', nurse: 'Nurses', patient: 'Residents', family: 'Family Members' }[r]}
           </button>
         ))}
       </div>
@@ -95,7 +85,7 @@ export default function UserManagement() {
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wide ${
                         u.role === 'caretaker' ? 'bg-brand-100 text-brand-700' : 'bg-purple-100 text-purple-700'
                       }`}>
-                        {u.role === 'caretaker' ? 'Caretaker' : 'Family'}
+                        {u.role}
                       </span>
                       {deact && (
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-600 uppercase tracking-wide">
@@ -127,8 +117,8 @@ export default function UserManagement() {
           <div>
             <p className="text-sm font-semibold text-amber-800">How deactivation works</p>
             <p className="text-xs text-amber-700 mt-1 leading-relaxed">
-              Deactivated accounts cannot log in and receive an error message directing them to contact their administrator.
-              All existing data (patients, notes, alerts) is fully preserved. Reactivating restores login access immediately.
+              Deactivation happens on the server: the account immediately loses access to all data, on every device,
+              and cannot sign in. Records are preserved. Every change is recorded in the audit log.
             </p>
           </div>
         </div>

@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'caretaker' | 'patient' | 'family'
+export type UserRole = 'admin' | 'caretaker' | 'nurse' | 'patient' | 'family'
 
 export type PatientStatus = 'checked_in' | 'pending' | 'missed' | 'needs_help' | 'inactive'
 
@@ -34,6 +34,7 @@ export interface User {
   role: UserRole
   phone?: string
   profile_photo?: string
+  active?: boolean
   created_at: string
   updated_at: string
 }

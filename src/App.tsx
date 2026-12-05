@@ -77,7 +77,7 @@ function RedirectIfAuthed({ children }: { children: React.ReactNode }) {
   // Allow logged-in users through if they're accepting an invite
   if (user && !searchParams.get('token')) {
     if (user.role === 'admin') return <Navigate to="/admin" replace />
-    if (user.role === 'caretaker') return <Navigate to="/caretaker" replace />
+    if (user.role === 'caretaker' || user.role === 'nurse') return <Navigate to="/caretaker" replace />
     if (user.role === 'patient') return <Navigate to="/patient" replace />
     if (user.role === 'family') return <Navigate to="/family" replace />
   }
@@ -97,7 +97,7 @@ function AppRoutes() {
 
       {/* Caretaker */}
       <Route path="/caretaker" element={
-        <RequireAuth role={['admin', 'caretaker']}>
+        <RequireAuth role={['admin', 'caretaker', 'nurse']}>
           <ErrorBoundary context="CaretakerPortal">
             <CaretakerLayout />
           </ErrorBoundary>

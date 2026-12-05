@@ -68,16 +68,10 @@ export default function AddPatient() {
     const errs = validate()
     if (Object.keys(errs).length > 0) { setErrors(errs); return }
     setLoading(true)
-    await new Promise(r => setTimeout(r, 400))
-    const newPatient: Omit<Patient, 'id' | 'created_at' | 'updated_at'> = {
-      ...form,
-      full_name: `${form.first_name.trim()} ${form.last_name.trim()}`,
-      age: form.date_of_birth ? calcAge(form.date_of_birth) : 0,
-      status: 'pending',
-      created_by: user?.id ?? '',
-    }
-    const created = addPatient(newPatient)
+    // Only admins may add residents (RLS); others get a clear error toast.
+    const created = await addPatient({ ...form, first_name: form.first_name.trim(), last_name: form.last_name.trim() })
     setLoading(false)
+    if (!created) return
     toast('Patient added successfully!', 'success')
     navigate(`/caretaker/patients/${created.id}`)
   }

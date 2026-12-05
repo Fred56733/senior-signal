@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Plus, Clock, Trash2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { localDate } from '../../lib/mappers'
 import { useError } from '../../context/ErrorContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -57,14 +58,14 @@ export default function Reminders() {
 
   const set = (key: string, val: string | boolean) => setForm(prev => ({ ...prev, [key]: val }))
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     if (!form.title.trim() || !form.patient_id || !form.time || !user) return
-    addReminder({
+    const ok = await addReminder({
       ...form,
       status: 'active',
-      created_by: user.id,
-      date: form.date || new Date().toISOString().slice(0, 10),
+      date: form.date || localDate(),
     })
+    if (!ok) return
     toast('Reminder added.', 'success')
     setModal(false)
     setForm({ title: '', reminder_type: 'medication', patient_id: '', date: '', time: '', repeat_frequency: 'daily', notes: '', notify_patient: true, notify_family: false })

@@ -12,7 +12,7 @@ import { exportCsv } from '../../utils/exportCsv'
 export default function AdminPatients() {
   const {
     patients, checkIns, getAllCaretakers, getCaretakerPatients,
-    addPatientAccess, removePatientAccess,
+    assignCaretaker, endAssignment,
   } = useData()
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
@@ -59,31 +59,27 @@ export default function AdminPatients() {
   const assigningPatient = patients.find(p => p.id === assignPatient)
   const currentCaretaker = assignPatient ? getCaretakerForPatient(assignPatient) : undefined
 
-  const handleAssign = (caretakerId: string) => {
+  const handleAssign = async (caretakerId: string) => {
     if (!assignPatient) return
-    // Remove from any existing caretaker first
-    caretakers.forEach(ct => {
-      if (getCaretakerPatients(ct.id).some(p => p.id === assignPatient)) {
-        removePatientAccess(ct.id, assignPatient)
+    // End any current assignment first, then assign the new caretaker.
+    for (const ct of caretakers) {
+      if (ct.id !== caretakerId && getCaretakerPatients(ct.id).some(p => p.id === assignPatient)) {
+        await endAssignment(assignPatient, ct.id)
       }
-    })
-    // Assign to new caretaker
-    addPatientAccess({
-      patient_id: assignPatient,
-      user_id: caretakerId,
-      access_role: 'caretaker',
-      permissions: ['view', 'edit', 'alerts'],
-    })
+    }
+    if (!getCaretakerPatients(caretakerId).some(p => p.id === assignPatient)) {
+      await assignCaretaker(assignPatient, caretakerId)
+    }
     setAssignPatient(null)
   }
 
-  const handleUnassign = () => {
+  const handleUnassign = async () => {
     if (!assignPatient) return
-    caretakers.forEach(ct => {
+    for (const ct of caretakers) {
       if (getCaretakerPatients(ct.id).some(p => p.id === assignPatient)) {
-        removePatientAccess(ct.id, assignPatient)
+        await endAssignment(assignPatient, ct.id)
       }
-    })
+    }
     setAssignPatient(null)
   }
 

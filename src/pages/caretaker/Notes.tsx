@@ -39,7 +39,7 @@ const TYPE_COLORS: Record<NoteType, string> = {
 
 export default function Notes() {
   const { user } = useAuth()
-  const { addNote, deleteNote, getPatientsForUser, getNotesForPatient } = useData()
+  const { addNote, getPatientsForUser, getNotesForPatient } = useData()
   const { toast } = useError()
   const [modal, setModal] = useState(false)
   const [bulkModal, setBulkModal] = useState(false)
@@ -57,13 +57,14 @@ export default function Notes() {
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
   const myNotes = myPatients
-    .flatMap(p => getNotesForPatient(p.id, undefined, user?.id))
+    .flatMap(p => getNotesForPatient(p.id))
     .filter(n => patientFilter === 'all' || n.patient_id === patientFilter)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     if (!noteText.trim() || !notePatient || !user) return
-    addNote({ patient_id: notePatient, created_by: user.id, note_text: noteText.trim(), visibility: noteVis, note_type: noteType })
+    const saved = await addNote({ patient_id: notePatient, note_text: noteText.trim(), visibility: noteVis, note_type: noteType })
+    if (!saved) return
     toast('Note saved.', 'success')
     setNoteText('')
     setNotePatient('')
@@ -72,11 +73,11 @@ export default function Notes() {
     setModal(false)
   }
 
-  const handleBulkAdd = () => {
+  const handleBulkAdd = async () => {
     if (!bulkText.trim() || bulkSelected.size === 0 || !user) return
-    bulkSelected.forEach(pid => {
-      addNote({ patient_id: pid, created_by: user.id, note_text: bulkText.trim(), visibility: 'caretaker_only', note_type: 'handover' })
-    })
+    const results = await Promise.all([...bulkSelected].map(pid =>
+      addNote({ patient_id: pid, note_text: bulkText.trim(), visibility: 'caretaker_only', note_type: 'handover' })))
+    if (results.some(r => !r)) return
     toast(`Handover note saved for ${bulkSelected.size} patient${bulkSelected.size !== 1 ? 's' : ''}.`, 'success')
     setBulkText('')
     setBulkSelected(new Set())
@@ -157,12 +158,6 @@ export default function Notes() {
               <div key={note.id} className="card">
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-sm text-slate-700 flex-1 leading-relaxed">{note.note_text}</p>
-                  <button
-                    onClick={() => { deleteNote(note.id); toast('Note deleted.', 'info') }}
-                    className="text-slate-300 hover:text-red-400 flex-shrink-0"
-                  >
-                    <Trash2 size={14} />
-                  </button>
                 </div>
                 <div className="flex items-center gap-3 mt-3 text-xs text-slate-400 flex-wrap">
                   {patient && <span className="font-medium text-slate-600">{patient.full_name}</span>}

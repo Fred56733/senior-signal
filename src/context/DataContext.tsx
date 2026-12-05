@@ -1,379 +1,393 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
-import type {
-  Patient, CheckIn, Reminder, Appointment, Alert, Note,
-  FamilyInvite, CareRating, PatientAccess,
-} from '../types'
+// Data layer backed by Supabase. Every read is scoped by the database's RLS
+// policies (supabase/migrations/*_access_control.sql): this context loads only
+// what the signed-in user is allowed to see, so no role's browser holds other
+// patients' data. State-changing actions that have rules (check-ins, alerts,
+// sharing, RSVPs) go through server functions (RPCs), not direct table writes.
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import type { Patient, CheckIn, Reminder, Appointment, Alert, Note, User, CareRating } from '../types'
+import { supabase } from '../lib/supabase'
+import { useAuth } from './AuthContext'
 import {
-  MOCK_PATIENTS,
-  MOCK_CHECKINS,
-  MOCK_REMINDERS,
-  MOCK_APPOINTMENTS,
-  MOCK_ALERTS,
-  MOCK_NOTES,
-  MOCK_INVITES,
-  MOCK_PATIENT_ACCESS,
-  MOCK_RATINGS,
-  MOCK_USERS,
-} from '../data/mockData'
+  toPatient, toFamilyPatient, toCheckIn, toAlert, toNote, toAppointment, toReminder, toUser,
+  derivePatientStatus, fromPatientUpdates, localDate, localToIso,
+  type PatientRow, type CareInfoRow, type CheckInRow, type AlertRow, type NoteRow,
+  type AppointmentRow, type ReminderRow, type ProfileRow,
+} from '../lib/mappers'
+
+export interface CheckInResult {
+  check_in_id: string
+  alert_id?: string
+  status: CheckIn['status']
+  late?: boolean
+  caretaker_phone?: string | null
+}
+
+interface Assignment { patient_id: string; caretaker_id: string }
 
 interface DataContextValue {
+  loading: boolean
+  refresh: () => Promise<void>
+
   // Patients
   patients: Patient[]
-  addPatient: (p: Omit<Patient, 'id' | 'created_at' | 'updated_at'>) => Patient
-  updatePatient: (id: string, updates: Partial<Patient>) => void
-  deletePatient: (id: string) => void
+  addPatient: (p: Omit<Patient, 'id' | 'created_at' | 'updated_at' | 'age' | 'full_name' | 'status' | 'created_by'>) => Promise<Patient | null>
+  updatePatient: (id: string, updates: Partial<Patient>) => Promise<boolean>
+  deletePatient: (id: string) => Promise<boolean>
   getPatient: (id: string) => Patient | undefined
   getPatientsForUser: (userId: string, role: string) => Patient[]
 
   // Check-ins
   checkIns: CheckIn[]
-  addCheckIn: (ci: Omit<CheckIn, 'id' | 'created_at'>) => CheckIn
+  submitCheckIn: (patientId: string, kind: 'ok' | 'help', extras?: { mood?: CheckIn['mood']; took_medication?: boolean; notes?: string }) => Promise<CheckInResult | null>
   getTodayCheckIn: (patientId: string) => CheckIn | undefined
 
   // Reminders
   reminders: Reminder[]
-  addReminder: (r: Omit<Reminder, 'id' | 'created_at' | 'updated_at'>) => Reminder
-  updateReminder: (id: string, updates: Partial<Reminder>) => void
-  deleteReminder: (id: string) => void
+  addReminder: (r: Omit<Reminder, 'id' | 'created_at' | 'updated_at' | 'created_by'>) => Promise<boolean>
+  updateReminder: (id: string, updates: Partial<Reminder>) => Promise<boolean>
+  deleteReminder: (id: string) => Promise<boolean>
   getRemindersForPatient: (patientId: string) => Reminder[]
 
   // Appointments
   appointments: Appointment[]
-  addAppointment: (a: Omit<Appointment, 'id' | 'created_at' | 'updated_at'>) => Appointment
-  updateAppointment: (id: string, updates: Partial<Appointment>) => void
-  deleteAppointment: (id: string) => void
+  addAppointment: (a: Omit<Appointment, 'id' | 'created_at' | 'updated_at' | 'created_by'>) => Promise<boolean>
+  updateAppointment: (id: string, updates: Partial<Appointment>) => Promise<boolean>
+  rsvpAppointment: (id: string, status: 'confirmed' | 'declined') => Promise<boolean>
+  deleteAppointment: (id: string) => Promise<boolean>
   getAppointmentsForPatient: (patientId: string) => Appointment[]
 
   // Alerts
   alerts: Alert[]
-  addAlert: (a: Omit<Alert, 'id' | 'created_at'>) => Alert
-  updateAlertStatus: (id: string, status: Alert['status']) => void
+  transitionAlert: (id: string, action: 'start' | 'resolve', note?: string) => Promise<boolean>
+  sendMessage: (patientId: string, text: string) => Promise<boolean>
   getActiveAlerts: () => Alert[]
 
   // Notes
   notes: Note[]
-  addNote: (n: Omit<Note, 'id' | 'created_at' | 'updated_at'>) => Note
-  updateNote: (id: string, updates: Partial<Note>) => void
-  deleteNote: (id: string) => void
-  getNotesForPatient: (patientId: string, visibility?: Note['visibility'][], forUserId?: string) => Note[]
+  addNote: (n: Pick<Note, 'patient_id' | 'note_text' | 'visibility' | 'note_type'>) => Promise<Note | null>
+  updateNote: (id: string, updates: Partial<Pick<Note, 'note_text' | 'visibility' | 'note_type'>>) => Promise<boolean>
+  getNotesForPatient: (patientId: string, visibility?: Note['visibility'][]) => Note[]
 
-  // Invites
-  invites: FamilyInvite[]
-  addInvite: (i: Omit<FamilyInvite, 'id' | 'created_at'>) => FamilyInvite
-  getInviteByToken: (token: string) => FamilyInvite | undefined
-  updateInviteStatus: (id: string, status: FamilyInvite['invite_status']) => void
+  // People
+  profiles: User[]
+  getUser: (id?: string) => User | undefined
+  getAllCaretakers: () => User[]
+  getCaretakerPatients: (caretakerId: string) => Patient[]
+  getCaretakersForPatient: (patientId: string) => User[]
+  assignCaretaker: (patientId: string, caretakerId: string) => Promise<boolean>
+  endAssignment: (patientId: string, caretakerId: string) => Promise<boolean>
+  setUserActive: (userId: string, active: boolean) => Promise<boolean>
 
-  // Ratings
-  ratings: CareRating[]
-  addRating: (r: Omit<CareRating, 'id' | 'created_at'>) => CareRating
+  // Caretaker ratings are not part of the design; kept as empty stubs so the
+  // out-of-scope pages that reference them still render.
   getRatingsForCaretaker: (caretakerId: string) => CareRating[]
   getAvgRating: (caretakerId: string) => number
-
-  // Patient access
-  patientAccess: PatientAccess[]
-  addPatientAccess: (pa: Omit<PatientAccess, 'id' | 'created_at'>) => PatientAccess
-  removePatientAccess: (userId: string, patientId: string) => void
-
-  // Admin helpers
-  getAllCaretakers: () => typeof MOCK_USERS
-  getCaretakerPatients: (caretakerId: string) => Patient[]
 }
 
 const DataContext = createContext<DataContextValue | null>(null)
 
-function uid() {
-  return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+// Errors surface through ErrorContext's toast (it listens for this event).
+function reportError(context: string, message: string) {
+  window.dispatchEvent(new CustomEvent('ss:error', { detail: { message, context } }))
 }
 
-function now() {
-  return new Date().toISOString()
+// Friendly text for the error codes the server functions return.
+const RPC_MESSAGES: Record<string, string> = {
+  NOT_OWN_PATIENT: 'You can only do this for your own record.',
+  NOT_ASSIGNED: 'You are not assigned to this resident.',
+  NOT_ALLOWED: 'You do not have permission to do that.',
+  NOTE_REQUIRED: 'Please add a note explaining how this was resolved.',
+  INVALID_TRANSITION: 'That alert has already moved on. Refresh to see its current state.',
+  NOT_LINKED: 'You are not linked to this resident.',
+  CATEGORY_NOT_SHARED: 'This resident has not shared that with you.',
+  NOT_FOUND: 'That record no longer exists.',
+  CANNOT_CHANGE_SELF: 'You cannot deactivate your own account.',
 }
 
-function persist<T>(key: string, value: T): void {
-  try {
-    localStorage.setItem(`ss_${key}`, JSON.stringify(value))
-  } catch (err) {
-    // Emit to ErrorContext via custom event — avoids circular dependency
-    window.dispatchEvent(new CustomEvent('ss:error', {
-      detail: { message: `Failed to save data (key: ${key}). Storage may be full. ${err}`, context: 'DataContext.persist' },
-    }))
+async function callRpc<T>(fn: string, args: Record<string, unknown>, context: string): Promise<T | null> {
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error) { reportError(context, error.message); return null }
+  if (data && typeof data === 'object' && 'error' in data) {
+    const code = (data as { error: string }).error
+    reportError(context, RPC_MESSAGES[code] ?? code)
+    return null
   }
+  return data as T
 }
 
-function rehydrate<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(`ss_${key}`)
-    if (raw) return JSON.parse(raw) as T
-  } catch {}
-  return fallback
-}
-
-function usePersisted<T>(key: string, fallback: T): [T, React.Dispatch<React.SetStateAction<T>>] {
-  const [value, setValue] = useState<T>(() => rehydrate(key, fallback))
-  const setPersisted: React.Dispatch<React.SetStateAction<T>> = (action) => {
-    setValue(prev => {
-      const next = typeof action === 'function' ? (action as (p: T) => T)(prev) : action
-      persist(key, next)
-      return next
-    })
-  }
-  return [value, setPersisted]
-}
+const HISTORY_DAYS = 30
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
-  const [patients, setPatients] = usePersisted<Patient[]>('patients', MOCK_PATIENTS)
-  const [checkIns, setCheckIns] = usePersisted<CheckIn[]>('checkins', MOCK_CHECKINS)
-  const [reminders, setReminders] = usePersisted<Reminder[]>('reminders', MOCK_REMINDERS)
-  const [appointments, setAppointments] = usePersisted<Appointment[]>('appointments', MOCK_APPOINTMENTS)
-  const [alerts, setAlerts] = usePersisted<Alert[]>('alerts', MOCK_ALERTS)
-  const [notes, setNotes] = usePersisted<Note[]>('notes', MOCK_NOTES)
-  const [invites, setInvites] = usePersisted<FamilyInvite[]>('invites', MOCK_INVITES)
-  const [ratings, setRatings] = usePersisted<CareRating[]>('ratings', MOCK_RATINGS)
-  const [patientAccess, setPatientAccess] = usePersisted<PatientAccess[]>('patient_access', MOCK_PATIENT_ACCESS)
+  const { user, orgId } = useAuth()
 
-  // Merge any newly-added mock records that aren't in persisted state yet.
-  // This is non-destructive — user-created data is never removed.
+  const [loading, setLoading] = useState(false)
+  const [patientRows, setPatientRows] = useState<PatientRow[]>([])
+  const [familyPatients, setFamilyPatients] = useState<Patient[]>([])
+  const [careInfo, setCareInfo] = useState<CareInfoRow[]>([])
+  const [checkIns, setCheckIns] = useState<CheckIn[]>([])
+  const [alerts, setAlerts] = useState<Alert[]>([])
+  const [notes, setNotes] = useState<Note[]>([])
+  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [reminders, setReminders] = useState<Reminder[]>([])
+  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [profiles, setProfiles] = useState<User[]>([])
+
+  const clear = () => {
+    setPatientRows([]); setFamilyPatients([]); setCareInfo([]); setCheckIns([]); setAlerts([])
+    setNotes([]); setAppointments([]); setReminders([]); setAssignments([]); setProfiles([])
+  }
+
+  const refresh = useCallback(async () => {
+    if (!user) { clear(); return }
+    setLoading(true)
+    try {
+      const since = localDate(new Date(Date.now() - HISTORY_DAYS * 86400000))
+      const isFamily = user.role === 'family'
+
+      const [pts, fam, ci, chk, al, nt, ap, rm, asg, pr] = await Promise.all([
+        isFamily ? Promise.resolve({ data: [], error: null }) : supabase.from('patients').select('*').order('last_name'),
+        isFamily ? supabase.rpc('my_family_patients') : Promise.resolve({ data: [], error: null }),
+        isFamily ? Promise.resolve({ data: [], error: null }) : supabase.from('care_info').select('*'),
+        supabase.from('check_ins').select('*').gte('check_in_date', since).order('check_in_date', { ascending: false }),
+        supabase.from('alerts').select('*').order('created_at', { ascending: false }).limit(500),
+        supabase.from('notes').select('*').order('created_at', { ascending: false }).limit(500),
+        supabase.from('appointments').select('*').eq('status', 'scheduled').order('starts_at'),
+        supabase.from('reminders').select('*').neq('status', 'inactive').order('remind_on'),
+        supabase.from('caretaker_assignments').select('patient_id, caretaker_id').is('active_to', null),
+        supabase.from('profiles').select('*'),
+      ])
+      const firstError = [pts, fam, ci, chk, al, nt, ap, rm, asg, pr].find(r => r.error)?.error
+      if (firstError) throw firstError
+
+      setPatientRows((pts.data ?? []) as PatientRow[])
+      setFamilyPatients(((fam.data ?? []) as { patient_id: string; full_name: string }[])
+        .map(f => toFamilyPatient(f.patient_id, f.full_name)))
+      setCareInfo((ci.data ?? []) as CareInfoRow[])
+      setCheckIns(((chk.data ?? []) as CheckInRow[]).map(toCheckIn))
+      setAlerts(((al.data ?? []) as AlertRow[]).map(toAlert))
+      setNotes(((nt.data ?? []) as NoteRow[]).map(toNote))
+      setAppointments(((ap.data ?? []) as AppointmentRow[]).map(toAppointment))
+      setReminders(((rm.data ?? []) as ReminderRow[]).map(toReminder))
+      setAssignments((asg.data ?? []) as Assignment[])
+      setProfiles(((pr.data ?? []) as ProfileRow[]).map(toUser))
+    } catch (e) {
+      reportError('DataContext.refresh', `Could not load data: ${(e as Error).message}`)
+    } finally {
+      setLoading(false)
+    }
+  }, [user?.id, user?.role])
+
+  // Load on sign-in; clear on sign-out so nothing lingers in memory.
+  useEffect(() => { refresh() }, [refresh])
+
+  // Realtime: any change another device makes to a watched table triggers a
+  // reload. Realtime applies the same RLS, so users only hear about rows they
+  // may see. Debounced so a burst of changes causes one reload.
+  const reloadTimer = useRef<number | null>(null)
   useEffect(() => {
-    setNotes(prev => {
-      const ids = new Set(prev.map(n => n.id))
-      const additions = MOCK_NOTES.filter(n => !ids.has(n.id))
-      return additions.length ? [...prev, ...additions] : prev
-    })
-    setPatients(prev => {
-      const ids = new Set(prev.map(p => p.id))
-      const additions = MOCK_PATIENTS.filter(p => !ids.has(p.id))
-      return additions.length ? [...prev, ...additions] : prev
-    })
-  }, [])
+    if (!user) return
+    const schedule = () => {
+      if (reloadTimer.current) window.clearTimeout(reloadTimer.current)
+      reloadTimer.current = window.setTimeout(() => { refresh() }, 300)
+    }
+    const channel = supabase.channel(`ss-data-${user.id}`)
+    for (const table of ['alerts', 'check_ins', 'care_status_entries', 'notes', 'tasks', 'family_links', 'appointments', 'ai_drafts']) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table }, schedule)
+    }
+    channel.subscribe()
+    return () => {
+      if (reloadTimer.current) window.clearTimeout(reloadTimer.current)
+      supabase.removeChannel(channel)
+    }
+  }, [user?.id, refresh])
 
-  // ── Patients ────────────────────────────────────────────────────────────────
-
-  const addPatient = (p: Omit<Patient, 'id' | 'created_at' | 'updated_at'>) => {
-    const created: Patient = { ...p, id: `p_${uid()}`, created_at: now(), updated_at: now() }
-    setPatients(prev => [...prev, created])
-    return created
-  }
-
-  const updatePatient = (id: string, updates: Partial<Patient>) => {
-    setPatients(prev => prev.map(p => p.id === id ? { ...p, ...updates, updated_at: now() } : p))
-  }
-
-  const deletePatient = (id: string) => {
-    setPatients(prev => prev.filter(p => p.id !== id))
-  }
+  // ── Derived patients ───────────────────────────────────────────────────────
+  const patients = useMemo<Patient[]>(() => {
+    // Family only get the name; status comes from the check-ins/alerts they may see.
+    if (user?.role === 'family') return familyPatients.map(p => ({ ...p, status: derivePatientStatus({ id: p.id, active: true }, checkIns, alerts) }))
+    const careBy = new Map(careInfo.map(c => [c.patient_id, c]))
+    return patientRows
+      .map(r => toPatient(r, careBy.get(r.id), derivePatientStatus(r, checkIns, alerts)))
+  }, [user?.role, familyPatients, patientRows, careInfo, checkIns, alerts])
 
   const getPatient = (id: string) => patients.find(p => p.id === id)
+  // The database already limited `patients` to this user's scope.
+  const getPatientsForUser = (_userId: string, _role: string) => patients.filter(p => p.status !== 'inactive')
 
-  const getPatientsForUser = (userId: string, role: string): Patient[] => {
-    if (role === 'admin') return patients
-    if (role === 'caretaker') {
-      const accessIds = patientAccess
-        .filter(a => a.user_id === userId && a.access_role === 'caretaker')
-        .map(a => a.patient_id)
-      if (accessIds.length === 0) return []
-      return patients.filter(p => accessIds.includes(p.id))
+  // ── Patients (admin only, by RLS) ──────────────────────────────────────────
+  const addPatient: DataContextValue['addPatient'] = async (p) => {
+    if (!orgId) return null
+    const { patient, care } = fromPatientUpdates(p as Partial<Patient>)
+    const { data, error } = await supabase.from('patients').insert({ ...patient, org_id: orgId }).select('*').single()
+    if (error) { reportError('addPatient', error.message); return null }
+    const row = data as PatientRow
+    const { error: careErr } = await supabase.from('care_info').insert({ patient_id: row.id, ...care })
+    if (careErr) reportError('addPatient.care_info', careErr.message)
+    await refresh()
+    return toPatient(row, undefined, 'pending')
+  }
+
+  const updatePatient = async (id: string, updates: Partial<Patient>) => {
+    const { patient, care } = fromPatientUpdates(updates)
+    if (Object.keys(patient).length) {
+      const { error } = await supabase.from('patients').update(patient).eq('id', id)
+      if (error) { reportError('updatePatient', error.message); return false }
     }
-    if (role === 'patient') {
-      const accessIds = patientAccess
-        .filter(a => a.user_id === userId && a.access_role === 'patient')
-        .map(a => a.patient_id)
-      return patients.filter(p => accessIds.includes(p.id))
+    if (Object.keys(care).length) {
+      const { error } = await supabase.from('care_info').upsert({ patient_id: id, ...care })
+      if (error) { reportError('updatePatient.care_info', error.message); return false }
     }
-    if (role === 'family') {
-      const accessIds = patientAccess
-        .filter(a => a.user_id === userId && a.access_role === 'family')
-        .map(a => a.patient_id)
-      return patients.filter(p => accessIds.includes(p.id))
+    await refresh()
+    return true
+  }
+
+  // Patients are deactivated, never deleted (their audit history must remain).
+  const deletePatient = (id: string) => updatePatient(id, { status: 'inactive' })
+
+  // ── Check-ins (I-01 / I-02 via server function) ────────────────────────────
+  const submitCheckIn: DataContextValue['submitCheckIn'] = async (patientId, kind, extras = {}) => {
+    const result = await callRpc<CheckInResult>('submit_check_in', {
+      p_patient_id: patientId, p_kind: kind,
+      p_mood: extras.mood ?? null, p_took_medication: extras.took_medication ?? null, p_notes: extras.notes ?? null,
+    }, 'submitCheckIn')
+    if (result) await refresh()
+    return result
+  }
+
+  const getTodayCheckIn = (patientId: string) =>
+    checkIns.find(c => c.patient_id === patientId && c.check_in_date === localDate())
+
+  // ── Reminders ──────────────────────────────────────────────────────────────
+  const reminderCols = (r: Partial<Reminder>) => {
+    const o: Record<string, unknown> = {}
+    if (r.patient_id !== undefined) o.patient_id = r.patient_id
+    if (r.title !== undefined) o.title = r.title
+    if (r.reminder_type !== undefined) o.reminder_type = r.reminder_type
+    if (r.date !== undefined) o.remind_on = r.date
+    if (r.time !== undefined) o.remind_at = r.time
+    if (r.repeat_frequency !== undefined) o.repeat_frequency = r.repeat_frequency === 'custom' ? 'once' : r.repeat_frequency
+    if (r.notes !== undefined) o.notes = r.notes
+    if (r.notify_patient !== undefined) o.notify_patient = r.notify_patient
+    if (r.notify_family !== undefined) o.notify_family = r.notify_family
+    if (r.status !== undefined) o.status = r.status
+    return o
+  }
+  const writeDone = async (context: string, p: PromiseLike<{ error: { message: string } | null }>) => {
+    const { error } = await p
+    if (error) { reportError(context, error.message); return false }
+    await refresh()
+    return true
+  }
+  const addReminder = (r: Omit<Reminder, 'id' | 'created_at' | 'updated_at' | 'created_by'>) =>
+    writeDone('addReminder', supabase.from('reminders').insert(reminderCols(r)))
+  const updateReminder = (id: string, u: Partial<Reminder>) =>
+    writeDone('updateReminder', supabase.from('reminders').update(reminderCols(u)).eq('id', id))
+  const deleteReminder = (id: string) => updateReminder(id, { status: 'inactive' })
+  const getRemindersForPatient = (pid: string) => reminders.filter(r => r.patient_id === pid)
+
+  // ── Appointments ───────────────────────────────────────────────────────────
+  const apptCols = (a: Partial<Appointment>, existing?: Appointment) => {
+    const o: Record<string, unknown> = {}
+    if (a.patient_id !== undefined) o.patient_id = a.patient_id
+    if (a.title !== undefined) o.title = a.title
+    if (a.doctor_name !== undefined) o.doctor_name = a.doctor_name
+    if (a.location !== undefined) o.location = a.location
+    if (a.notes !== undefined) o.notes = a.notes
+    if (a.transportation_needed !== undefined) o.transportation_needed = a.transportation_needed
+    if (a.appointment_date !== undefined || a.appointment_time !== undefined) {
+      const date = a.appointment_date ?? existing?.appointment_date
+      const time = a.appointment_time ?? existing?.appointment_time ?? '09:00'
+      if (date) o.starts_at = localToIso(date, time.slice(0, 5))
     }
-    return []
+    return o
   }
-
-  // ── Check-Ins ───────────────────────────────────────────────────────────────
-
-  const addCheckIn = (ci: Omit<CheckIn, 'id' | 'created_at'>) => {
-    const created: CheckIn = { ...ci, id: `ci_${uid()}`, created_at: now() }
-    setCheckIns(prev => {
-      const filtered = prev.filter(c => !(c.patient_id === ci.patient_id && c.check_in_date === ci.check_in_date))
-      return [...filtered, created]
-    })
-    if (ci.needs_help) {
-      const patient = patients.find(p => p.id === ci.patient_id)
-      const newAlert: Alert = {
-        id: `al_${uid()}`,
-        patient_id: ci.patient_id,
-        alert_type: 'needs_help',
-        severity: 'urgent',
-        title: `${patient?.full_name ?? 'Patient'} requested help`,
-        message: ci.notes
-          ? `${patient?.full_name ?? 'Patient'} tapped "I need help". Notes: ${ci.notes}`
-          : `${patient?.full_name ?? 'Patient'} tapped "I need help" during check-in.`,
-        status: 'new',
-        created_at: now(),
-      }
-      setAlerts(prev => [newAlert, ...prev])
-    }
-    updatePatient(ci.patient_id, {
-      status: ci.needs_help ? 'needs_help' : ci.status === 'completed' ? 'checked_in' : ci.status as Patient['status'],
-    })
-    return created
+  const addAppointment = (a: Omit<Appointment, 'id' | 'created_at' | 'updated_at' | 'created_by'>) =>
+    writeDone('addAppointment', supabase.from('appointments').insert(apptCols(a)))
+  const updateAppointment = (id: string, u: Partial<Appointment>) =>
+    writeDone('updateAppointment', supabase.from('appointments')
+      .update(apptCols(u, appointments.find(a => a.id === id))).eq('id', id))
+  const deleteAppointment = (id: string) =>
+    writeDone('deleteAppointment', supabase.from('appointments').update({ status: 'cancelled' }).eq('id', id))
+  const rsvpAppointment = async (id: string, status: 'confirmed' | 'declined') => {
+    const ok = await callRpc('rsvp_appointment', { p_appointment_id: id, p_status: status }, 'rsvpAppointment')
+    if (ok) await refresh()
+    return !!ok
   }
+  const getAppointmentsForPatient = (pid: string) => appointments.filter(a => a.patient_id === pid)
 
-  const getTodayCheckIn = (patientId: string) => {
-    const today = new Date().toISOString().slice(0, 10)
-    return checkIns.find(c => c.patient_id === patientId && c.check_in_date === today)
+  // ── Alerts (state machine enforced by the server, I-08) ────────────────────
+  const transitionAlert = async (id: string, action: 'start' | 'resolve', note?: string) => {
+    const ok = await callRpc('transition_alert', { p_alert_id: id, p_action: action, p_note: note ?? null }, 'transitionAlert')
+    if (ok) await refresh()
+    return !!ok
   }
-
-  // ── Reminders ───────────────────────────────────────────────────────────────
-
-  const addReminder = (r: Omit<Reminder, 'id' | 'created_at' | 'updated_at'>) => {
-    const created: Reminder = { ...r, id: `r_${uid()}`, created_at: now(), updated_at: now() }
-    setReminders(prev => [...prev, created])
-    return created
+  const sendMessage = async (patientId: string, text: string) => {
+    const ok = await callRpc('send_message', { p_patient_id: patientId, p_text: text }, 'sendMessage')
+    if (ok) await refresh()
+    return !!ok
   }
-
-  const updateReminder = (id: string, updates: Partial<Reminder>) => {
-    setReminders(prev => prev.map(r => r.id === id ? { ...r, ...updates, updated_at: now() } : r))
-  }
-
-  const deleteReminder = (id: string) => setReminders(prev => prev.filter(r => r.id !== id))
-
-  const getRemindersForPatient = (patientId: string) =>
-    reminders.filter(r => r.patient_id === patientId)
-
-  // ── Appointments ────────────────────────────────────────────────────────────
-
-  const addAppointment = (a: Omit<Appointment, 'id' | 'created_at' | 'updated_at'>) => {
-    const created: Appointment = { ...a, id: `ap_${uid()}`, created_at: now(), updated_at: now() }
-    setAppointments(prev => [...prev, created])
-    return created
-  }
-
-  const updateAppointment = (id: string, updates: Partial<Appointment>) => {
-    setAppointments(prev => prev.map(a => a.id === id ? { ...a, ...updates, updated_at: now() } : a))
-  }
-
-  const deleteAppointment = (id: string) => setAppointments(prev => prev.filter(a => a.id !== id))
-
-  const getAppointmentsForPatient = (patientId: string) =>
-    appointments.filter(a => a.patient_id === patientId)
-
-  // ── Alerts ──────────────────────────────────────────────────────────────────
-
-  const addAlert = (a: Omit<Alert, 'id' | 'created_at'>) => {
-    const created: Alert = { ...a, id: `al_${uid()}`, created_at: now() }
-    setAlerts(prev => [created, ...prev])
-    return created
-  }
-
-  const updateAlertStatus = (id: string, status: Alert['status']) => {
-    setAlerts(prev => prev.map(a =>
-      a.id === id ? { ...a, status, resolved_at: status === 'resolved' ? now() : a.resolved_at } : a,
-    ))
-  }
-
   const getActiveAlerts = () => alerts.filter(a => a.status !== 'resolved')
 
-  // ── Notes ───────────────────────────────────────────────────────────────────
+  // ── Notes ──────────────────────────────────────────────────────────────────
+  const addNote: DataContextValue['addNote'] = async (n) => {
+    const { data, error } = await supabase.from('notes').insert({
+      patient_id: n.patient_id, body: n.note_text, visibility: n.visibility ?? 'caretaker_only',
+      note_type: n.note_type ?? 'general', created_by: user?.id,
+    }).select('*').single()
+    if (error) { reportError('addNote', error.message); return null }
+    await refresh()
+    return toNote(data as NoteRow)
+  }
+  const updateNote = (id: string, u: Partial<Pick<Note, 'note_text' | 'visibility' | 'note_type'>>) => {
+    const o: Record<string, unknown> = {}
+    if (u.note_text !== undefined) o.body = u.note_text
+    if (u.visibility !== undefined) o.visibility = u.visibility
+    if (u.note_type !== undefined) o.note_type = u.note_type
+    return writeDone('updateNote', supabase.from('notes').update(o).eq('id', id))
+  }
+  // RLS already removed notes this user may not see (incl. others' private notes).
+  const getNotesForPatient = (pid: string, visibility?: Note['visibility'][]) =>
+    notes.filter(n => n.patient_id === pid && (!visibility || visibility.includes(n.visibility)))
 
-  const addNote = (n: Omit<Note, 'id' | 'created_at' | 'updated_at'>) => {
-    const created: Note = { ...n, id: `n_${uid()}`, created_at: now(), updated_at: now() }
-    setNotes(prev => [created, ...prev])
-    return created
+  // ── People ─────────────────────────────────────────────────────────────────
+  const getUser = (id?: string) => profiles.find(p => p.id === id)
+  const getAllCaretakers = () => profiles.filter(p => p.role === 'caretaker')
+  const getCaretakerPatients = (cid: string) => {
+    const ids = new Set(assignments.filter(a => a.caretaker_id === cid).map(a => a.patient_id))
+    return patients.filter(p => ids.has(p.id))
+  }
+  const getCaretakersForPatient = (pid: string) => {
+    const ids = new Set(assignments.filter(a => a.patient_id === pid).map(a => a.caretaker_id))
+    return profiles.filter(p => ids.has(p.id))
   }
 
-  const updateNote = (id: string, updates: Partial<Note>) => {
-    setNotes(prev => prev.map(n => n.id === id ? { ...n, ...updates, updated_at: now() } : n))
-  }
+  // Admin only (RLS). Assignments are ended, not deleted, so history is kept.
+  const assignCaretaker = (patientId: string, caretakerId: string) =>
+    writeDone('assignCaretaker', supabase.from('caretaker_assignments')
+      .insert({ patient_id: patientId, caretaker_id: caretakerId }))
+  const endAssignment = (patientId: string, caretakerId: string) =>
+    writeDone('endAssignment', supabase.from('caretaker_assignments')
+      .update({ active_to: new Date().toISOString() })
+      .eq('patient_id', patientId).eq('caretaker_id', caretakerId).is('active_to', null))
 
-  const deleteNote = (id: string) => setNotes(prev => prev.filter(n => n.id !== id))
-
-  const getNotesForPatient = (patientId: string, visibility?: Note['visibility'][], forUserId?: string) =>
-    notes.filter(n => {
-      if (n.patient_id !== patientId) return false
-      if (visibility && !visibility.includes(n.visibility)) return false
-      // private notes are only visible to their author
-      if (n.visibility === 'private' && forUserId && n.created_by !== forUserId) return false
-      return true
-    })
-
-  // ── Invites ─────────────────────────────────────────────────────────────────
-
-  const addInvite = (i: Omit<FamilyInvite, 'id' | 'created_at'>) => {
-    const created: FamilyInvite = { ...i, id: `fi_${uid()}`, created_at: now() }
-    setInvites(prev => [...prev, created])
-    return created
-  }
-
-  const getInviteByToken = (token: string) => invites.find(i => i.invite_token === token)
-
-  const updateInviteStatus = (id: string, status: FamilyInvite['invite_status']) => {
-    setInvites(prev => prev.map(i =>
-      i.id === id
-        ? { ...i, invite_status: status, ...(status === 'accepted' ? { accepted_at: now() } : {}) }
-        : i,
-    ))
-  }
-
-  // ── Ratings ─────────────────────────────────────────────────────────────────
-
-  const addRating = (r: Omit<CareRating, 'id' | 'created_at'>) => {
-    const created: CareRating = { ...r, id: `cr_${uid()}`, created_at: now() }
-    setRatings(prev => {
-      const filtered = prev.filter(x => !(x.patient_id === r.patient_id && x.caretaker_id === r.caretaker_id))
-      return [...filtered, created]
-    })
-    return created
-  }
-
-  const getRatingsForCaretaker = (caretakerId: string) =>
-    ratings.filter(r => r.caretaker_id === caretakerId)
-
-  const getAvgRating = (caretakerId: string) => {
-    const rs = getRatingsForCaretaker(caretakerId)
-    if (rs.length === 0) return 0
-    return Math.round((rs.reduce((s, r) => s + r.rating, 0) / rs.length) * 10) / 10
-  }
-
-  // ── Patient Access ───────────────────────────────────────────────────────────
-
-  const addPatientAccess = (pa: Omit<PatientAccess, 'id' | 'created_at'>) => {
-    const created: PatientAccess = { ...pa, id: `pa_${uid()}`, created_at: now() }
-    setPatientAccess(prev => {
-      const exists = prev.some(a => a.user_id === pa.user_id && a.patient_id === pa.patient_id)
-      if (exists) return prev
-      return [...prev, created]
-    })
-    return created
-  }
-
-  const removePatientAccess = (userId: string, patientId: string) => {
-    setPatientAccess(prev => prev.filter(a => !(a.user_id === userId && a.patient_id === patientId)))
-  }
-
-  // ── Admin helpers ────────────────────────────────────────────────────────────
-
-  const getAllCaretakers = () =>
-    MOCK_USERS.filter(u => u.role === 'caretaker')
-
-  const getCaretakerPatients = (caretakerId: string) => {
-    const patientIds = patientAccess
-      .filter(a => a.user_id === caretakerId && a.access_role === 'caretaker')
-      .map(a => a.patient_id)
-    return patients.filter(p => patientIds.includes(p.id))
+  const setUserActive = async (userId: string, active: boolean) => {
+    const ok = await callRpc('set_user_active', { p_user_id: userId, p_active: active }, 'setUserActive')
+    if (ok) await refresh()
+    return !!ok
   }
 
   return (
     <DataContext.Provider value={{
+      loading, refresh,
       patients, addPatient, updatePatient, deletePatient, getPatient, getPatientsForUser,
-      checkIns, addCheckIn, getTodayCheckIn,
+      checkIns, submitCheckIn, getTodayCheckIn,
       reminders, addReminder, updateReminder, deleteReminder, getRemindersForPatient,
-      appointments, addAppointment, updateAppointment, deleteAppointment, getAppointmentsForPatient,
-      alerts, addAlert, updateAlertStatus, getActiveAlerts,
-      notes, addNote, updateNote, deleteNote, getNotesForPatient,
-      invites, addInvite, getInviteByToken, updateInviteStatus,
-      ratings, addRating, getRatingsForCaretaker, getAvgRating,
-      patientAccess, addPatientAccess, removePatientAccess,
-      getAllCaretakers, getCaretakerPatients,
+      appointments, addAppointment, updateAppointment, rsvpAppointment, deleteAppointment, getAppointmentsForPatient,
+      alerts, transitionAlert, sendMessage, getActiveAlerts,
+      notes, addNote, updateNote, getNotesForPatient,
+      profiles, getUser, getAllCaretakers, getCaretakerPatients, getCaretakersForPatient,
+      assignCaretaker, endAssignment, setUserActive,
+      getRatingsForCaretaker: () => [], getAvgRating: () => 0,
     }}>
       {children}
     </DataContext.Provider>

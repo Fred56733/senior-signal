@@ -68,12 +68,12 @@ export default function Settings() {
 
   const handleLogout = () => { logout(); navigate('/') }
 
-  const handleChangePassword = () => {
+  const handleChangePassword = async () => {
     setPwdError('')
     if (!currentPwd) { setPwdError('Please enter your current password.'); return }
     if (newPwd.length < 8) { setPwdError('New password must be at least 8 characters.'); return }
     if (newPwd !== confirmPwd) { setPwdError('New passwords do not match.'); return }
-    const result = changePassword(currentPwd, newPwd)
+    const result = await changePassword(currentPwd, newPwd)
     if (!result.ok) { setPwdError(result.error ?? 'Password change failed.'); return }
     setPwdSaved(true)
     setTimeout(() => {

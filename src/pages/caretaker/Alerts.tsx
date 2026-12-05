@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Clock, Bell, MessageSquare } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { AlertActions } from '../../components/AlertActions'
 import { useError } from '../../context/ErrorContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -25,7 +26,7 @@ const SEVERITY_ICON: Record<string, string> = {
 
 export default function Alerts() {
   const { user } = useAuth()
-  const { alerts, updateAlertStatus, getPatientsForUser } = useData()
+  const { alerts, getPatientsForUser } = useData()
   const { toast } = useError()
   const [filter, setFilter] = useState<AlertStatus | 'all'>('all')
 
@@ -106,21 +107,7 @@ export default function Alerts() {
 
                   {/* Actions */}
                   <div className="flex flex-col gap-1.5 flex-shrink-0">
-                    {alert.status === 'new' && (
-                      <Button size="sm" variant="secondary" onClick={() => { updateAlertStatus(alert.id, 'in_progress'); toast('Alert marked in progress', 'info') }}>
-                        Mark in progress
-                      </Button>
-                    )}
-                    {alert.status === 'in_progress' && (
-                      <Button size="sm" variant="success" leftIcon={<CheckCircle2 size={14} />} onClick={() => { updateAlertStatus(alert.id, 'resolved'); toast('Alert resolved', 'success') }}>
-                        Resolve
-                      </Button>
-                    )}
-                    {alert.status === 'resolved' && (
-                      <span className="text-xs text-green-600 font-medium flex items-center gap-1">
-                        <CheckCircle2 size={13} /> Resolved
-                      </span>
-                    )}
+                    <AlertActions alert={alert} />
                   </div>
                 </div>
               </div>

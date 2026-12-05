@@ -5,22 +5,15 @@ import { useData } from '../../context/DataContext'
 
 export default function PatientContact() {
   const { user } = useAuth()
-  const { getPatientsForUser, addAlert } = useData()
+  const { getPatientsForUser, sendMessage } = useData()
   const [contacted, setContacted] = useState(false)
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
   const patient = myPatients[0]
 
-  const handleContactCaregiver = () => {
+  const handleContactCaregiver = async () => {
     if (!patient) return
-    addAlert({
-      patient_id: patient.id,
-      alert_type: 'custom',
-      severity: 'medium',
-      title: `${patient.full_name} wants to reach their caregiver`,
-      message: `${patient.full_name} tapped "Contact Caregiver" from the patient portal.`,
-      status: 'new',
-    })
+    if (!(await sendMessage(patient.id, `${patient.full_name} would like their caregiver to come by or call.`))) return
     setContacted(true)
   }
 

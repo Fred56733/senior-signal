@@ -2,36 +2,29 @@ import React, { useState } from 'react'
 import { CheckCircle2, AlertTriangle, CalendarDays, Phone, TrendingUp, MessageSquare, Send } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { localDate } from '../../lib/mappers'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { formatDate, timeAgo } from '../../utils/helpers'
 
 export default function FamilyDashboard() {
   const { user } = useAuth()
-  const { getPatientsForUser, checkIns, alerts, getAppointmentsForPatient, getNotesForPatient, addAlert, updateAppointment } = useData()
+  const { getPatientsForUser, checkIns, alerts, getAppointmentsForPatient, getNotesForPatient, sendMessage: sendMessageRpc, rsvpAppointment } = useData()
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
 
   const handleRsvp = (apptId: string, status: 'confirmed' | 'declined') => {
-    updateAppointment(apptId, { rsvp_status: status, rsvp_by: user?.id, rsvp_at: new Date().toISOString() })
+    rsvpAppointment(apptId, status)
   }
 
   const [msgPatient, setMsgPatient] = useState<string | null>(null)
   const [msgText, setMsgText] = useState('')
   const [msgSent, setMsgSent] = useState<string | null>(null)
 
-  const sendMessage = (patientId: string, patientName: string) => {
+  const sendMessage = async (patientId: string, _patientName: string) => {
     if (!msgText.trim() || !user) return
-    addAlert({
-      patient_id: patientId,
-      alert_type: 'family_message',
-      severity: 'low',
-      title: `Message from family: ${user.full_name}`,
-      message: msgText.trim(),
-      status: 'new',
-      created_by: user.id,
-    })
+    if (!(await sendMessageRpc(patientId, msgText.trim()))) return
     setMsgText('')
     setMsgPatient(null)
     setMsgSent(patientId)
@@ -75,7 +68,7 @@ export default function FamilyDashboard() {
                     </div>
                     <div>
                       <h2 className="text-xl font-bold text-navy">{patient.full_name}</h2>
-                      <p className="text-sm text-slate-500">Age {patient.age}</p>
+                      {patient.age > 0 && <p className="text-sm text-slate-500">Age {patient.age}</p>}
                     </div>
                   </div>
                   <Badge variant={patient.status} dot />

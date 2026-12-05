@@ -1,19 +1,31 @@
 import React, { useState } from 'react'
-import { useNavigate, Link, useSearchParams } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { Signal, Mail, Lock, Eye, EyeOff } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Modal } from '../components/ui/Modal'
 import { useAuth } from '../context/AuthContext'
-import { useData } from '../context/DataContext'
+
+// Demo shortcuts for the SYNTHETIC seeded accounts (scripts/seed.mjs). Only in
+// development builds (`import.meta.env.DEV`); Vite removes this from production
+// bundles, so the demo password never ships in a deployed build.
+const DEMO_ACCOUNTS = import.meta.env.DEV ? [
+  { label: 'Admin', email: 'admin@example.com', who: 'Alex Morgan' },
+  { label: 'Caretaker', email: 'caretaker@example.com', who: 'Maria Lopez' },
+  { label: 'Nurse', email: 'nurse@example.com', who: 'Nina Patel' },
+  { label: 'Patient', email: 'helen@example.com', who: 'Helen Brooks' },
+  { label: 'Family', email: 'laura@example.com', who: "Laura Brooks (Helen's daughter)" },
+  { label: 'Family', email: 'susan@example.com', who: "Susan Miller (Robert's daughter)" },
+] : []
+const DEMO_PASSWORD = import.meta.env.DEV ? 'SeniorSignal-demo-2026' : ''
+
+const HOME_BY_ROLE: Record<string, string> = {
+  admin: '/admin', caretaker: '/caretaker', nurse: '/caretaker', patient: '/patient', family: '/family',
+}
 
 export default function Login() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const { login } = useAuth()
-  const { addPatientAccess, getInviteByToken, updateInviteStatus } = useData()
-
-  const inviteToken = searchParams.get('token')
+  const { login, signedOutReason } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -30,32 +42,12 @@ export default function Login() {
     const result = await login(email.trim(), password)
     setLoading(false)
     if (!result.ok) { setError(result.error ?? 'Login failed.'); return }
-
-    if (result.user && inviteToken) {
-      try {
-        const decoded = JSON.parse(atob(inviteToken)) as { pid: string; pname: string; email: string }
-        addPatientAccess({
-          patient_id: decoded.pid,
-          user_id: result.user.id,
-          access_role: 'family',
-          permissions: ['view', 'alerts'],
-        })
-        const invite = getInviteByToken(inviteToken)
-        if (invite) updateInviteStatus(invite.id, 'accepted')
-      } catch {}
-    }
-
-    const role = result.user?.role
-    if (role === 'admin') navigate('/admin')
-    else if (role === 'caretaker') navigate('/caretaker')
-    else if (role === 'patient') navigate('/patient')
-    else if (role === 'family') navigate('/family')
-    else navigate('/')
+    navigate(HOME_BY_ROLE[result.user?.role ?? ''] ?? '/')
   }
 
-  const fillDemo = (role: 'caretaker' | 'patient' | 'family' | 'admin') => {
-    setEmail(`${role}@demo.com`)
-    setPassword('demo1234')
+  const fillDemo = (demoEmail: string) => {
+    setEmail(demoEmail)
+    setPassword(DEMO_PASSWORD)
     setError('')
   }
 
@@ -70,8 +62,14 @@ export default function Login() {
         <div className="card-md">
           <h1 className="text-2xl font-bold text-navy mb-1">Welcome back</h1>
           <p className="text-sm text-slate-500 mb-6">
-            {inviteToken ? 'Sign in to accept your care invitation.' : 'Sign in to your account'}
+            Sign in to your account
           </p>
+
+          {signedOutReason === 'idle' && !error && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-btn px-4 py-3 mb-4">
+              You were signed out after 30 minutes without activity.
+            </div>
+          )}
 
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-btn px-4 py-3 mb-4">
@@ -130,29 +128,25 @@ export default function Login() {
 
           <div className="mt-3 pt-4 border-t border-gray-100 text-center">
             <p className="text-sm text-slate-500">
-              Don&apos;t have an account?{' '}
-              <Link
-                to={inviteToken ? `/signup?token=${inviteToken}` : '/signup'}
-                className="text-brand-600 font-medium hover:underline"
-              >
-                Create one
-              </Link>
+              Need an account? Your facility administrator creates it for you.
             </p>
           </div>
         </div>
 
-        {!inviteToken && (
+        {DEMO_ACCOUNTS.length > 0 && (
           <div className="mt-4 card">
-            <p className="text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wide">Quick demo access</p>
+            <p className="text-xs font-semibold text-slate-500 mb-1 uppercase tracking-wide">Demo accounts (development only)</p>
+            <p className="text-xs text-slate-400 mb-2">Synthetic data only. Not shown in production builds.</p>
             <div className="flex flex-col gap-2">
-              {(['admin', 'caretaker', 'patient', 'family'] as const).map(role => (
+              {DEMO_ACCOUNTS.map(d => (
                 <button
-                  key={role}
-                  onClick={() => fillDemo(role)}
+                  key={d.email}
+                  type="button"
+                  onClick={() => fillDemo(d.email)}
                   className="text-left px-3 py-2 rounded-btn bg-gray-50 hover:bg-brand-50 text-sm transition-colors"
                 >
-                  <span className="font-medium text-navy capitalize">{role}</span>
-                  <span className="text-slate-400 ml-2 text-xs">{role}@demo.com</span>
+                  <span className="font-medium text-navy">{d.label}</span>
+                  <span className="text-slate-400 ml-2 text-xs">{d.who}</span>
                 </button>
               ))}
             </div>
@@ -163,13 +157,7 @@ export default function Login() {
       <Modal open={forgotModal} onClose={() => setForgotModal(false)} title="Reset Password" size="sm">
         <div className="space-y-3 text-center py-2">
           <p className="text-sm text-slate-600">
-            Password reset by email isn't available yet — this app doesn't have a backend yet.
-          </p>
-          <p className="text-sm text-slate-500">
-            Demo accounts all use password <span className="font-mono font-semibold text-navy">demo1234</span>
-          </p>
-          <p className="text-xs text-slate-400">
-            If you signed up yourself and forgot your password, clear your browser's localStorage to reset.
+            Please ask your facility administrator to reset your password.
           </p>
           <Button onClick={() => setForgotModal(false)} fullWidth>Got it</Button>
         </div>

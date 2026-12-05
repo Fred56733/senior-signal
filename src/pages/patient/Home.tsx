@@ -1,22 +1,23 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { CheckCircle2, AlertTriangle, Smile, Meh, Frown, Phone, Pill, Calendar, UserCheck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useError } from '../../context/ErrorContext'
 import { formatDate } from '../../utils/helpers'
-import { RateCaretaker } from './RateCaretaker'
+import { localDate } from '../../lib/mappers'
+import { saveHelpContact, readHelpContact } from '../../lib/helpContact'
 
 type Step = 'prompt' | 'wellness' | 'done_ok' | 'done_help'
 
 export default function PatientHome() {
   const { user } = useAuth()
-  const { getPatientsForUser, checkIns, getRemindersForPatient, getAppointmentsForPatient, addCheckIn, patientAccess, getAllCaretakers } = useData()
+  const { getPatientsForUser, checkIns, getRemindersForPatient, getAppointmentsForPatient, submitCheckIn: submitCheckInRpc, getCaretakersForPatient } = useData()
   const { toast, logError } = useError()
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
   const patient = myPatients[0]
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   const todayCI = patient
     ? checkIns.find(c => c.patient_id === patient.id && c.check_in_date === today && c.status !== 'pending')
     : undefined
@@ -30,14 +31,19 @@ export default function PatientHome() {
   const [submitting, setSubmitting] = useState(false)
   const [showCelebration, setShowCelebration] = useState(false)
 
-  // Find assigned caretaker
-  const allCaretakers = getAllCaretakers()
-  const myCaretaker = patient
-    ? (() => {
-        const ctId = patientAccess.find(a => a.patient_id === patient.id && a.access_role === 'caretaker')?.user_id
-        return ctId ? allCaretakers.find(u => u.id === ctId) : undefined
-      })()
-    : undefined
+  // Data arrives after the first render; show today's result once it does.
+  useEffect(() => {
+    if (todayCI && step === 'prompt') setStep(todayCI.needs_help ? 'done_help' : 'done_ok')
+  }, [todayCI?.id])
+
+  // Assigned caretaker. Name + phone are cached on this device so the help
+  // screen can still offer a call button with no network (I-02).
+  const liveCaretaker = patient ? getCaretakersForPatient(patient.id)[0] : undefined
+  useEffect(() => {
+    if (liveCaretaker) saveHelpContact({ name: liveCaretaker.full_name, phone: liveCaretaker.phone })
+  }, [liveCaretaker?.id, liveCaretaker?.phone])
+  const myCaretaker = liveCaretaker ?? readHelpContact()
+  const [helpOffline, setHelpOffline] = useState(false)
 
   const todayReminders = patient ? getRemindersForPatient(patient.id).filter(r => r.status === 'active').slice(0, 4) : []
   const upcomingAppts = patient
@@ -50,23 +56,19 @@ export default function PatientHome() {
   const submitCheckIn = async (help: boolean) => {
     if (!patient || !user) return
     setSubmitting(true)
-    await new Promise(r => setTimeout(r, 600))
     try {
-      addCheckIn({
-        patient_id: patient.id,
-        submitted_by: user.id,
-        check_in_date: today,
-        check_in_time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
-        status: help ? 'needs_help' : 'completed',
+      const result = await submitCheckInRpc(patient.id, help ? 'help' : 'ok', {
         mood: mood || undefined,
         took_medication: tookMed ?? undefined,
-        needs_help: help,
         notes: needsContact ? 'Patient requested contact from caregiver.' : undefined,
       })
       if (help) {
+        // The help screen always shows, even if the request did not get through:
+        // it never fails silently, and it offers 911 and the caretaker either way.
+        setHelpOffline(!result)
         setStep('done_help')
-        toast('Your caregiver has been alerted.', 'warning')
-      } else {
+        if (result) toast('Your caregiver has been alerted.', 'warning')
+      } else if (result) {
         setStep('done_ok')
         setShowCelebration(true)
         setTimeout(() => setShowCelebration(false), 2000)
@@ -74,7 +76,8 @@ export default function PatientHome() {
       }
     } catch (err) {
       logError(err instanceof Error ? err : String(err), 'PatientHome.submitCheckIn')
-      toast('Failed to submit check-in. Please try again.', 'error')
+      if (help) { setHelpOffline(true); setStep('done_help') }
+      else toast('Failed to submit check-in. Please try again.', 'error')
     } finally {
       setSubmitting(false)
     }
@@ -256,11 +259,30 @@ export default function PatientHome() {
           <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-3xl">
             🆘
           </div>
-          <h2 className="text-2xl font-bold text-navy">Help is on the way.</h2>
-          <p className="text-red-700 text-lg">Your caregiver has been notified and will be in touch shortly.</p>
-          <p className="text-sm text-red-500 mt-2">
-            If this is a medical emergency, please call 911.
+          {helpOffline ? (
+            <>
+              <h2 className="text-2xl font-bold text-navy">We could not send your request.</h2>
+              <p className="text-red-700 text-lg">Please call for help using a button below.</p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-2xl font-bold text-navy">Help is on the way.</h2>
+              <p className="text-red-700 text-lg">Your caregiver has been notified and will be in touch shortly.</p>
+            </>
+          )}
+          <p className="text-lg font-semibold text-red-700 mt-2">
+            If this is an emergency, call 911 now.
           </p>
+          <div className="flex flex-col gap-3 pt-2">
+            <a href="tel:911" className="flex items-center justify-center min-h-[60px] rounded-btn bg-red-600 text-white text-xl font-bold">
+              Call 911
+            </a>
+            {myCaretaker?.phone && (
+              <a href={`tel:${myCaretaker.phone}`} className="flex items-center justify-center min-h-[60px] rounded-btn bg-white border-2 border-red-300 text-red-700 text-xl font-bold">
+                Call {myCaretaker.full_name.split(' ')[0]}
+              </a>
+            )}
+          </div>
         </div>
       )}
 
@@ -389,8 +411,6 @@ export default function PatientHome() {
         </div>
       )}
 
-      {/* Rate caretaker */}
-      {step === 'done_ok' && <RateCaretaker patientId={patient.id} />}
 
       {/* Bottom spacing for nav */}
       <div className="h-4" />

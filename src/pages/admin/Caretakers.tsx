@@ -25,7 +25,7 @@ type ModalTab = 'reviews' | 'patients'
 export default function AdminCaretakers() {
   const {
     getAllCaretakers, getCaretakerPatients, getAvgRating, getRatingsForCaretaker,
-    patients, addPatientAccess, removePatientAccess,
+    patients, assignCaretaker, endAssignment,
   } = useData()
   const navigate = useNavigate()
   const [selectedCaretaker, setSelectedCaretaker] = useState<string | null>(null)
@@ -42,16 +42,8 @@ export default function AdminCaretakers() {
 
   const toggleAssignment = (patientId: string) => {
     if (!selectedCaretaker) return
-    if (isAssigned(patientId)) {
-      removePatientAccess(selectedCaretaker, patientId)
-    } else {
-      addPatientAccess({
-        patient_id: patientId,
-        user_id: selectedCaretaker,
-        access_role: 'caretaker',
-        permissions: ['view', 'edit', 'alerts'],
-      })
-    }
+    if (isAssigned(patientId)) endAssignment(patientId, selectedCaretaker)
+    else assignCaretaker(patientId, selectedCaretaker)
   }
 
   const openModal = (caretakerId: string, defaultTab: ModalTab = 'reviews') => {

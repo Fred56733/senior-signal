@@ -1,140 +1,171 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
+import type { Session } from '@supabase/supabase-js'
 import type { User } from '../types'
-import { MOCK_USERS, DEMO_ACCOUNTS } from '../data/mockData'
+import { supabase } from '../lib/supabase'
+import { toUser, type ProfileRow } from '../lib/mappers'
+
+// Staff sessions end after 30 minutes without activity (item 3). Patients and
+// family are not timed out: they use personal devices and the patient portal
+// must stay one tap away from "I need help".
+export const STAFF_IDLE_LIMIT_MS = 30 * 60 * 1000
+const STAFF_ROLES: User['role'][] = ['admin', 'caretaker', 'nurse']
+const ACTIVITY_KEY = 'ss_last_activity' // timestamp only; no personal data
+
+type SignedOutReason = 'idle' | null
 
 interface AuthContextValue {
   user: User | null
+  orgId: string | null
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string; user?: User }>
   signup: (name: string, email: string, password: string, role: User['role']) => Promise<{ ok: boolean; error?: string; user?: User }>
-  logout: () => void
-  updateUser: (updates: Partial<User>) => void
-  changePassword: (current: string, next: string) => { ok: boolean; error?: string }
+  logout: () => Promise<void>
+  updateUser: (updates: Partial<Pick<User, 'full_name' | 'phone'>>) => Promise<void>
+  changePassword: (current: string, next: string) => Promise<{ ok: boolean; error?: string }>
   isLoading: boolean
+  signedOutReason: SignedOutReason
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-const STORAGE_KEY = 'ss_auth_user'
-const PWD_KEY = 'ss_passwords'
-const EXTRA_USERS_KEY = 'ss_extra_users'
-const EXTRA_ACCOUNTS_KEY = 'ss_extra_accounts'
-
-function restoreSignupUsers() {
-  try {
-    const users = JSON.parse(localStorage.getItem(EXTRA_USERS_KEY) ?? '[]') as User[]
-    const accounts = JSON.parse(localStorage.getItem(EXTRA_ACCOUNTS_KEY) ?? '{}') as Record<string, { userId: string; password: string }>
-    users.forEach(u => { if (!MOCK_USERS.find(x => x.id === u.id)) MOCK_USERS.push(u) })
-    Object.entries(accounts).forEach(([email, entry]) => { if (!DEMO_ACCOUNTS[email]) DEMO_ACCOUNTS[email] = entry })
-  } catch {}
-}
-
-function getStoredPassword(email: string): string | undefined {
-  try {
-    const raw = localStorage.getItem(PWD_KEY)
-    const map: Record<string, string> = raw ? JSON.parse(raw) : {}
-    if (map[email]) return map[email]
-  } catch {}
-  return DEMO_ACCOUNTS[email]?.password
-}
-
-function storePassword(email: string, password: string): void {
-  try {
-    const raw = localStorage.getItem(PWD_KEY)
-    const map: Record<string, string> = raw ? JSON.parse(raw) : {}
-    map[email] = password
-    localStorage.setItem(PWD_KEY, JSON.stringify(map))
-  } catch {}
+async function loadProfile(userId: string): Promise<ProfileRow | null> {
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
+  if (error) throw error
+  return data as ProfileRow | null
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [session, setSession] = useState<Session | null>(null)
+  const [sessionChecked, setSessionChecked] = useState(false)
+  const [profile, setProfile] = useState<ProfileRow | null>(null)
+  // The user id whose profile lookup has finished (found or not).
+  const [profileFor, setProfileFor] = useState<string | null>(null)
+  const [signedOutReason, setSignedOutReason] = useState<SignedOutReason>(null)
+  const idleTimer = useRef<number | null>(null)
 
+  // Session from Supabase Auth (persisted by supabase-js, not by this app).
   useEffect(() => {
-    restoreSignupUsers()
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored) {
-      try {
-        setUser(JSON.parse(stored))
-      } catch {
-        localStorage.removeItem(STORAGE_KEY)
-      }
-    }
-    setIsLoading(false)
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setSessionChecked(true)
+    })
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    return () => sub.subscription.unsubscribe()
   }, [])
 
-  const login = async (email: string, password: string) => {
-    await new Promise(r => setTimeout(r, 600))
-    const normalised = email.toLowerCase().trim()
-    const entry = DEMO_ACCOUNTS[normalised]
-    if (!entry) return { ok: false, error: 'No account found with that email.' }
-    const storedPwd = getStoredPassword(normalised)
-    if (!storedPwd || storedPwd !== password) return { ok: false, error: 'Incorrect password.' }
-    const found = MOCK_USERS.find(u => u.id === entry.userId)
-    if (!found) return { ok: false, error: 'Account error. Please try again.' }
-    try {
-      const deactivated: string[] = JSON.parse(localStorage.getItem('ss_deactivated_users') ?? '[]')
-      if (deactivated.includes(found.id)) return { ok: false, error: 'This account has been deactivated. Please contact your administrator.' }
-    } catch {}
-    setUser(found)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(found))
-    return { ok: true, user: found }
-  }
+  // Profile (role, org) comes from the database, never from client storage.
+  const userId = session?.user.id ?? null
+  useEffect(() => {
+    if (!userId) { setProfile(null); setProfileFor(null); return }
+    let cancelled = false
+    loadProfile(userId)
+      .then(p => {
+        if (cancelled) return
+        if (!p || !p.active) {
+          // An auth account with no active profile has no access at all.
+          supabase.auth.signOut()
+          setProfile(null)
+        } else {
+          setProfile(p)
+        }
+      })
+      .catch(() => { if (!cancelled) setProfile(null) })
+      .finally(() => { if (!cancelled) setProfileFor(userId) })
+    return () => { cancelled = true }
+  }, [userId])
 
-  const signup = async (name: string, email: string, password: string, role: User['role']) => {
-    await new Promise(r => setTimeout(r, 700))
-    const normalised = email.toLowerCase().trim()
-    const existing = MOCK_USERS.find(u => u.email.toLowerCase() === normalised)
-    if (existing) return { ok: false, error: 'An account with that email already exists.' }
-    const newUser: User = {
-      id: `u_${Date.now()}`,
-      full_name: name.trim(),
-      email: normalised,
-      role,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+  const user = profile ? toUser(profile) : null
+  const isStaff = !!user && STAFF_ROLES.includes(user.role)
+
+  const logout = useCallback(async () => {
+    localStorage.removeItem(ACTIVITY_KEY)
+    await supabase.auth.signOut()
+    setProfile(null)
+  }, [])
+
+  // ── Staff idle timeout ────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!isStaff) return
+    const now = () => Date.now()
+    const last = Number(localStorage.getItem(ACTIVITY_KEY) ?? 0)
+    if (last && now() - last > STAFF_IDLE_LIMIT_MS) {
+      // Came back to a stale tab or reopened the browser after the limit.
+      setSignedOutReason('idle')
+      logout()
+      return
     }
-    MOCK_USERS.push(newUser)
-    DEMO_ACCOUNTS[normalised] = { userId: newUser.id, password }
-    storePassword(normalised, password)
-    // Persist so user can re-login after page refresh
-    try {
-      const users = JSON.parse(localStorage.getItem(EXTRA_USERS_KEY) ?? '[]') as User[]
-      if (!users.find(u => u.id === newUser.id)) {
-        localStorage.setItem(EXTRA_USERS_KEY, JSON.stringify([...users, newUser]))
+    const touch = () => localStorage.setItem(ACTIVITY_KEY, String(now()))
+    touch()
+    const events = ['mousedown', 'keydown', 'touchstart', 'scroll'] as const
+    events.forEach(e => window.addEventListener(e, touch, { passive: true }))
+    idleTimer.current = window.setInterval(() => {
+      const seen = Number(localStorage.getItem(ACTIVITY_KEY) ?? 0) // shared across tabs
+      if (now() - seen > STAFF_IDLE_LIMIT_MS) {
+        setSignedOutReason('idle')
+        logout()
       }
-      const accounts = JSON.parse(localStorage.getItem(EXTRA_ACCOUNTS_KEY) ?? '{}') as Record<string, { userId: string; password: string }>
-      localStorage.setItem(EXTRA_ACCOUNTS_KEY, JSON.stringify({ ...accounts, [normalised]: { userId: newUser.id, password } }))
-    } catch {}
-    setUser(newUser)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newUser))
-    return { ok: true, user: newUser }
+    }, 30_000)
+    return () => {
+      events.forEach(e => window.removeEventListener(e, touch))
+      if (idleTimer.current) window.clearInterval(idleTimer.current)
+    }
+  }, [isStaff, logout])
+
+  const login = async (email: string, password: string) => {
+    setSignedOutReason(null)
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+    if (error || !data.user) {
+      // Same message for unknown email and wrong password (no account enumeration).
+      return { ok: false, error: 'Incorrect email or password.' }
+    }
+    const p = await loadProfile(data.user.id).catch(() => null)
+    if (!p) {
+      await supabase.auth.signOut()
+      return { ok: false, error: 'This account is not set up yet. Please contact your administrator.' }
+    }
+    if (!p.active) {
+      await supabase.auth.signOut()
+      return { ok: false, error: 'This account has been deactivated. Please contact your administrator.' }
+    }
+    localStorage.setItem(ACTIVITY_KEY, String(Date.now()))
+    setProfile(p)
+    setProfileFor(p.id)
+    return { ok: true, user: toUser(p) }
   }
 
-  const logout = () => {
-    setUser(null)
-    localStorage.removeItem(STORAGE_KEY)
+  // Open self-signup is disabled: it let anyone choose any role, including admin.
+  // Accounts are created by an administrator (synthetic demo accounts by the seed script).
+  const signup = async () => ({
+    ok: false,
+    error: 'Accounts are created by your facility administrator. Please ask them for an invitation.',
+  })
+
+  const updateUser = async (updates: Partial<Pick<User, 'full_name' | 'phone'>>) => {
+    if (!profile) return
+    const { data, error } = await supabase.from('profiles')
+      .update({ full_name: updates.full_name ?? profile.full_name, phone: updates.phone ?? profile.phone })
+      .eq('id', profile.id).select('*').single()
+    if (error) throw error
+    setProfile(data as ProfileRow)
   }
 
-  const updateUser = (updates: Partial<User>) => {
-    if (!user) return
-    const updated = { ...user, ...updates, updated_at: new Date().toISOString() }
-    setUser(updated)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
-  }
-
-  const changePassword = (current: string, next: string): { ok: boolean; error?: string } => {
-    if (!user) return { ok: false, error: 'Not logged in.' }
-    const stored = getStoredPassword(user.email)
-    if (!stored || stored !== current) return { ok: false, error: 'Current password is incorrect.' }
+  const changePassword = async (current: string, next: string) => {
+    if (!profile) return { ok: false, error: 'Not logged in.' }
     if (next.length < 8) return { ok: false, error: 'New password must be at least 8 characters.' }
-    storePassword(user.email, next)
-    DEMO_ACCOUNTS[user.email] = { ...DEMO_ACCOUNTS[user.email], password: next }
+    // Re-check the current password before allowing a change.
+    const check = await supabase.auth.signInWithPassword({ email: profile.email, password: current })
+    if (check.error) return { ok: false, error: 'Current password is incorrect.' }
+    const { error } = await supabase.auth.updateUser({ password: next })
+    if (error) return { ok: false, error: error.message }
     return { ok: true }
   }
 
+  const isLoading = !sessionChecked || (!!userId && profileFor !== userId)
+
   return (
-    <AuthContext.Provider value={{ user, login, signup, logout, updateUser, changePassword, isLoading }}>
+    <AuthContext.Provider value={{
+      user, orgId: profile?.org_id ?? null, login, signup, logout, updateUser, changePassword,
+      isLoading, signedOutReason,
+    }}>
       {children}
     </AuthContext.Provider>
   )
