@@ -4,6 +4,42 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-05 — App switched to Supabase (items 1, 3, 4 in part)
+
+- **Generated:**
+  - New: `src/lib/supabase.ts`, `src/lib/mappers.ts`, `src/lib/helpContact.ts`, `src/components/AlertActions.tsx`.
+  - Rewritten: `src/context/AuthContext.tsx`, `src/context/DataContext.tsx`, `pages/admin/AuditLog.tsx`, `pages/admin/UserManagement.tsx`, `pages/Signup.tsx`, `pages/InviteAccept.tsx`.
+  - Edited: about 15 other pages.
+- **Migrations:** `..._0300_app_support` (Realtime publication, appointment `status`, audit FK `restrict`), `..._0400_core_loop`, `..._0500_admin_users`, `..._0600_assignment_visibility`.
+- **Developer review: PENDING** for `..._0400_core_loop.sql` (check-in and alert state machines, R4 trigger).
+- **Removed:**
+  - `src/data/mockData.ts`, and all localStorage data and passwords;
+  - open self-signup (it allowed choosing the admin role);
+  - client-side invite tokens (they granted access without the patient's approval);
+  - the caretaker rating page (not in the design);
+  - note delete buttons (no client deletes);
+  - the landing-page demo accounts.
+- **Approach:** the pages keep their existing types. `mappers.ts` converts design-vocabulary rows (e.g. alert `help`, severity `normal`) to the UI types, so the pages did not need rewriting.
+- **Bug caught in review (before testing):** `transition_alert`'s permission check returned NULL for alerts with no `owner_id`. In PL/pgSQL, `IF NOT NULL` is skipped, so an outsider could have transitioned role-owned alerts. Fixed with `coalesce(..., false)`, and a regression test was added.
+- **Test fixes, not control changes:**
+  - Fixtures no longer hand-insert the medication alert, because the R4 trigger now creates it.
+  - The schema test now starts an alert before resolving it.
+- **Verified in a real browser** (Playwright + Chromium, against the hosted project):
+  - Helen's "I need help" reached Maria's open alerts page in **2.6 s** without a reload (FR-03 target: 10 s).
+  - The help screen shows Call 911 and Call Maria.
+  - Resolving requires a note.
+  - Laura sees only her categories, and never the private memory note.
+  - Dan opening Helen's URL is refused and logged.
+  - The admin audit page lists the denials.
+  - 0 console errors.
+- **Production bundle scanned:** no demo password, no demo emails, no service key, no old mock data.
+- **Known gaps (not done yet):**
+  - The caretaker dashboard still shows the old "AI Care Insights (Preview)" panel. It is not real AI and is not item 7.
+  - Ratings, Leaderboard and Analytics are still visible (out of scope).
+  - The nurse sees "Add Patient", which RLS refuses.
+  - React StrictMode double-runs effects in dev, so a denied URL visit logs twice in development.
+  - Supabase project setting "Allow new users to sign up" should be turned off in the dashboard. Signups get no profile and therefore no access, but should not be possible at all.
+
 ## 2026-12-05 — Item 1 (part): seed data and live verification
 
 - **Generated:** `scripts/seed.mjs` (`npm run db:seed`), `scripts/smoke-remote.mjs` (`npm run smoke:remote`).

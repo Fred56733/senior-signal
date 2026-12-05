@@ -181,12 +181,13 @@ async function main() {
         submitted_by: missed ? null : who, submitted_by_role: missed ? null : 'patient',
         submitted_at: missed ? null : hoursAgo(d * 24 - 1),
         created_by: missed ? null : who,
+        created_at: missed ? hoursAgo(d * 24 - 10) : hoursAgo(d * 24 - 1),
       })
     }
     // Frank checks in with help from staff.
     checkIns.push({ patient_id: P.frank, check_in_date: dayInTz(-d), status: 'completed', mood: 'okay',
       took_medication: true, submitted_by: U.maria, submitted_by_role: 'caretaker',
-      submitted_at: hoursAgo(d * 24 - 1), created_by: U.maria })
+      submitted_at: hoursAgo(d * 24 - 1), created_by: U.maria, created_at: hoursAgo(d * 24 - 1) })
   }
   must('check_ins')(await db.from('check_ins').insert(checkIns))
 
