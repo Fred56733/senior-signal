@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate, Navigate } from 'react-router-dom'
 import {
   ChevronLeft, Phone, Calendar, User, AlertTriangle, CheckCircle2,
-  Clock, FileText, Heart, Users, Plus, Pencil, Trash2,
+  Clock, FileText, Heart, Users, Plus, Pencil, Trash2, ClipboardCheck,
 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { supabase } from '../../lib/supabase'
@@ -14,14 +14,16 @@ import { Modal } from '../../components/ui/Modal'
 import { Input, Textarea } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { CareLog } from '../../components/CareLog'
 import { formatDate, timeAgo, capitalize } from '../../utils/helpers'
 import type { Note, NoteType } from '../../types'
 
-type Tab = 'overview' | 'checkins' | 'reminders' | 'appointments' | 'notes' | 'care' | 'family'
+type Tab = 'overview' | 'checkins' | 'carelog' | 'reminders' | 'appointments' | 'notes' | 'care' | 'family'
 
 const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'overview',     label: 'Overview',     icon: User },
   { id: 'checkins',     label: 'Check-Ins',    icon: CheckCircle2 },
+  { id: 'carelog',      label: 'Care Log',     icon: ClipboardCheck },
   { id: 'reminders',    label: 'Reminders',    icon: Clock },
   { id: 'appointments', label: 'Appointments', icon: Calendar },
   { id: 'notes',        label: 'Notes',        icon: FileText },
@@ -339,6 +341,8 @@ export default function PatientDetail() {
         })()}
 
         {/* Reminders */}
+        {tab === 'carelog' && patient && <CareLog patientId={patient.id} />}
+
         {tab === 'reminders' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">

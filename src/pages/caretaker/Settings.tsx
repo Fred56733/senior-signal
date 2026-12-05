@@ -115,10 +115,11 @@ export default function Settings() {
           <span>Change password</span>
           <ChevronRight size={16} className="text-slate-400" />
         </button>
-        <button className="flex w-full items-center justify-between py-2 text-sm text-slate-600 cursor-default">
+        {/* MFA is deliberately not built (brief item 3, cut order). Say so plainly. */}
+        <div className="flex w-full items-center justify-between py-2 text-sm text-slate-600">
           <span>Two-factor authentication</span>
-          <span className="text-xs text-slate-400 bg-gray-100 px-2 py-0.5 rounded-full">Coming soon</span>
-        </button>
+          <span className="text-xs text-slate-500 bg-gray-100 px-2 py-0.5 rounded-full">Not implemented in this prototype</span>
+        </div>
       </div>
 
       {/* Logout */}

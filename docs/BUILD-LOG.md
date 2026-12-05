@@ -4,6 +4,25 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-05 — Caretaker care log; MFA marked not implemented (items 3, 4)
+
+- **Generated:** `src/components/CareLog.tsx`, a new "Care Log" tab on the patient page.
+  - Meals: breakfast, lunch and dinner, each eaten, partly or skipped.
+  - Medications: given, refused or missed.
+  - Location: sign out and mark returned.
+  - Recent entries for the last 36 hours.
+- **How it works:**
+  - Entries are append-only; the newest entry for a meal, medication or location wins.
+  - Refused or missed asks for confirmation (an optional "what happened" note) because it raises an alert. The alert itself comes from the database trigger (R4), not the screen, so a client cannot skip it.
+  - The nurse role sees the log read-only, matching the `care_status_insert` policy.
+  - No migration was needed; the table, policies and trigger already existed.
+- **Verified in a real browser:**
+  - Maria recorded lunch, sign-out and return, then "Metformin: Refused".
+  - The nurse's open Alerts page showed "Helen Brooks refused evening medication" (High, New) **1.6 s** later, without a reload. The brief's target is 1 minute.
+  - The nurse sees the entry but no record buttons.
+  - 0 console errors.
+- **MFA:** not implemented, by decision (it is the second item in the brief's cut order). Settings now says "Not implemented in this prototype" instead of "Coming soon". TOTP is switched on at the Supabase project level, but the app has no enrolment or challenge screens, so no account uses MFA.
+
 ## 2026-12-05 — Public signup off; out-of-scope screens removed (items 3, 9)
 
 - **Hosted Auth config:**
