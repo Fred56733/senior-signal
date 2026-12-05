@@ -1,6 +1,7 @@
 // Work item 6 — family sharing (FR-06, FR-07, R1): invite, approve/decline,
-// categories, revoke (cancels drafts), independence mode. Scenarios S5 and S6
-// at database level. Run: npm run test:db
+// categories, revoke (cancels drafts), independence mode, at database level.
+// Design scenarios S5 and S6 run end to end in tests/scenarios/acceptance.test.mjs.
+// Run: npm run test:db
 import { test, describe, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { freshDb, as, asFails } from './harness.mjs'
@@ -20,7 +21,7 @@ const oneOn = db => async (sql, params = []) => (await db.query(sql, params)).ro
 const markLinkId = async db =>
   (await db.query(`select id from family_links where family_user_id = $1 and patient_id = $2`, [U.mark, P.helen])).rows[0].id
 
-describe('S6 — Helen\'s son: nothing before approval, only check-in after', () => {
+describe('Sharing (S5): Helen\'s son sees nothing before approval, only check-in after', () => {
   let db, rpc, one, link
   before(async () => { db = await setup(); rpc = rpcOn(db); one = oneOn(db); link = await markLinkId(db) })
 
@@ -71,7 +72,7 @@ describe('S6 — Helen\'s son: nothing before approval, only check-in after', ()
   })
 })
 
-describe('S5 — invite, decline, representative, revoke', () => {
+describe('Sharing: invite, decline, representative, revoke', () => {
   let db, rpc, one
   before(async () => { db = await setup(); rpc = rpcOn(db); one = oneOn(db) })
 

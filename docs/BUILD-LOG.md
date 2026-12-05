@@ -4,7 +4,28 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
-## 2026-12-05 — Security properties (item 12)
+## 2026-12-05 — One-command scenario run (item 10) and an S8 fix
+
+- **Generated:**
+  - `tests/scenarios/acceptance.test.mjs`: S1–S8, each following the design's §8.4 wording.
+  - `tests/report.mjs`: a reporter that prints PASS/FAIL per scenario, then per supporting test file, then any failures.
+  - `npm test` runs everything (191 checks) and exits 1 on any failure; this was checked with a deliberately failing test.
+  - S9 is listed as deferred (FR-09 handover, out of scope in the brief).
+- **Real gap found by S8, fixed in migration `..._1100_screen_s8.sql`:**
+  - The design's own S8 sentence, "Robert's blood pressure medication should be increased.", **passed the content screen**. The medication-advice pattern matched only the base verb before the medicine ("increase her medication").
+  - Added any verb form, the object-first order ("medication … should be increased") and "take more/less/extra", plus common condition names.
+  - S8 now also checks 7 other phrasings, and that an ordinary sentence is not blocked.
+  - Confirmed: with 1100 removed, S8 fails.
+- **"The rejection is counted" (S8), developer review needed:**
+  - A draft whose AI output has prohibited content is now marked `auto_blocked`. It counts as a rejection for the R6 weekly stop rule, even if a caretaker rewrites and approves it.
+  - Length or reading-level problems alone still block approval but are not counted.
+  - The stop-rule calculation moved into `private.apply_stop_rule`, used by both review and recording. Its two functions were copied from 0900 with the changed lines marked `1100`.
+  - This makes the stop rule stricter, never looser.
+- **Developer review: PENDING** for `..._1100_screen_s8.sql`.
+- **What the scenarios cannot measure at database level:** on-screen time (check-in under 15 s) and cross-device latency (10 s). Those were checked by hand on the hosted project (items 4–6) and are part of the demo path (item 13).
+- **Label fix:** two sharing tests were named after the wrong design scenarios (the son is S5, not S6). They were renamed.
+
+
 
 - **Generated:** `scripts/security-check.mjs` (`npm run check:security`, 25 checks) and `docs/SECURITY.md`.
 - **Checked on the hosted project (all pass):**
