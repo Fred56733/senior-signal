@@ -291,3 +291,12 @@ test('users cannot change their own role or organization', async () => {
 test('private helper functions are not callable by anon', async () => {
   await asFails(db, null, `select private.family_can('${P.helen}', null)`)
 })
+
+test('patient and approved family see only their own resident\'s caretaker assignments', async () => {
+  const helenSees = await as(db, U.helen, `select patient_id from public.caretaker_assignments`)
+  assert.ok(helenSees.length >= 1 && helenSees.every(r => r.patient_id === P.helen))
+  const lauraSees = await as(db, U.laura, `select patient_id from public.caretaker_assignments`)
+  assert.ok(lauraSees.every(r => r.patient_id === P.helen))
+  assert.equal(await count(U.mark, 'caretaker_assignments'), 0)
+  assert.equal(await count(U.eve, 'caretaker_assignments'), 0)
+})

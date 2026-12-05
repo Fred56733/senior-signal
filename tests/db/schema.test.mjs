@@ -44,6 +44,7 @@ test('FR-08 note visibility is required and defaults to caretaker_only', async (
 test('FR-05 alert cannot be resolved without a note', async () => {
   const [a] = await q(`insert into alerts (org_id, patient_id, alert_type, severity, title)
                        values ('${ORG}', '${P.helen}', 'help', 'urgent', 't') returning id`)
+  await db.exec(`update alerts set status = 'in_progress' where id = '${a.id}'`)
   await rejects(`update alerts set status = 'resolved', resolved_at = now() where id = '${a.id}'`, /alerts_resolution_note_required/)
   await db.exec(`update alerts set status = 'resolved', resolved_at = now(), resolution_note = 'Checked on her.' where id = '${a.id}'`)
 })

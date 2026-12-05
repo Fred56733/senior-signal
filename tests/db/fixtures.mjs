@@ -89,6 +89,7 @@ insert into public.check_ins (patient_id, check_in_date, status, mood, submitted
   ('${P.helen}',  current_date, 'completed', 'good', now()),
   ('${P.robert}', current_date, 'completed', 'okay', now());
 
+-- The refused medication below creates Helen's nurse alert + tasks via the R4 trigger.
 insert into public.care_status_entries (patient_id, kind, value, meal_slot, medication_id, created_by) values
   ('${P.helen}', 'meal',       'skipped', 'lunch', null,           '${U.maria}'),
   ('${P.helen}', 'medication', 'refused', null,    '${MED_HELEN}', '${U.maria}'),
@@ -110,7 +111,6 @@ insert into public.reminders (patient_id, title, remind_on, remind_at) values
   ('${P.helen}', 'Drink water', current_date, '14:00');
 
 insert into public.alerts (org_id, patient_id, alert_type, severity, title, owner_role) values
-  ('${ORG}', '${P.helen}',  'medication',      'high', 'Helen refused evening medication', 'nurse'),
   ('${ORG}', '${P.helen}',  'missed_check_in', 'high', 'Helen missed check-in', 'caretaker'),
   ('${ORG}', '${P.robert}', 'help',            'urgent', 'Robert requested help', 'caretaker'),
   ('${ORG}', null,          'custom',          'high', 'Sweep heartbeat missing', 'admin'),
@@ -118,8 +118,7 @@ insert into public.alerts (org_id, patient_id, alert_type, severity, title, owne
 
 insert into public.tasks (org_id, patient_id, kind, owner_id, owner_role, due_at) values
   ('${ORG}', '${P.helen}', 'alert', '${U.maria}', null, now() + interval '15 minutes'),
-  ('${ORG}', '${P.helen}', 'link_request', '${U.helen}', null, now() + interval '1 day'),
-  ('${ORG}', '${P.helen}', 'alert', null, 'nurse', now() + interval '15 minutes');
+  ('${ORG}', '${P.helen}', 'link_request', '${U.helen}', null, now() + interval '1 day');
 
 insert into public.ai_drafts (patient_id, purpose, recipient_id, family_link_id, status, text,
                               reviewer_id, reviewed_at, published_at)
