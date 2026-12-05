@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate, Navigate } from 'react-router-dom'
 import {
   ChevronLeft, Phone, Calendar, User, AlertTriangle, CheckCircle2,
-  Clock, FileText, Heart, Users, Plus, Pencil, Trash2, ClipboardCheck,
+  Clock, FileText, Heart, Users, Plus, Pencil, Trash2, ClipboardCheck, Sparkles,
 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { supabase } from '../../lib/supabase'
@@ -15,11 +15,12 @@ import { Input, Textarea } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { CareLog } from '../../components/CareLog'
+import { AiDraftsPanel } from '../../components/AiDraftsPanel'
 import { CATEGORIES, type Category } from '../../components/SharingManager'
 import { formatDate, timeAgo, capitalize } from '../../utils/helpers'
 import type { Note, NoteType } from '../../types'
 
-type Tab = 'overview' | 'checkins' | 'carelog' | 'reminders' | 'appointments' | 'notes' | 'care' | 'family'
+type Tab = 'overview' | 'checkins' | 'carelog' | 'updates' | 'reminders' | 'appointments' | 'notes' | 'care' | 'family'
 
 const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'overview',     label: 'Overview',     icon: User },
@@ -30,6 +31,7 @@ const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'notes',        label: 'Notes',        icon: FileText },
   { id: 'care',         label: 'Care Info',    icon: Heart },
   { id: 'family',       label: 'Family Access',icon: Users },
+  { id: 'updates',      label: 'Family Updates', icon: Sparkles },
 ]
 
 interface FamilyLinkRow {
@@ -374,6 +376,7 @@ export default function PatientDetail() {
 
         {/* Reminders */}
         {tab === 'carelog' && patient && <CareLog patientId={patient.id} />}
+        {tab === 'updates' && patient && <AiDraftsPanel patientId={patient.id} />}
 
         {tab === 'reminders' && (
           <div className="space-y-3">

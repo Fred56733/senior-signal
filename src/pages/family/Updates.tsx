@@ -1,5 +1,6 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { FileText } from 'lucide-react'
+import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -10,6 +11,22 @@ export default function FamilyUpdates() {
   const { getPatientsForUser, getNotesForPatient, checkIns } = useData()
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
+
+  // Weekly updates a caretaker approved for this reader. The server returns only the
+  // approved text and date (get_family_view), never drafts or the AI's original wording.
+  const [aiUpdates, setAiUpdates] = useState<{ id: string; text: string; published_at: string; patientName: string }[]>([])
+  const aiKey = myPatients.filter(p => p.shared_categories?.includes('ai_updates')).map(p => p.id).join(',')
+  useEffect(() => {
+    let live = true
+    const ids = aiKey ? aiKey.split(',') : []
+    Promise.all(ids.map(async id => {
+      const { data } = await supabase.rpc('get_family_view', { p_patient_id: id, p_categories: ['ai_updates'] })
+      const name = myPatients.find(p => p.id === id)?.full_name ?? ''
+      return ((data?.ai_updates ?? []) as { id: string; text: string; published_at: string }[])
+        .map(u => ({ ...u, patientName: name }))
+    })).then(all => { if (live) setAiUpdates(all.flat().sort((a, b) => b.published_at.localeCompare(a.published_at))) })
+    return () => { live = false }
+  }, [aiKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const allUpdates = myPatients.flatMap(patient => {
     const notes = getNotesForPatient(patient.id, ['family_visible'])
@@ -25,7 +42,7 @@ export default function FamilyUpdates() {
     <div className="space-y-5">
       <h1 className="text-2xl font-bold text-navy">Updates</h1>
 
-      {allUpdates.length === 0 && recentCIs.length === 0 ? (
+      {allUpdates.length === 0 && recentCIs.length === 0 && aiUpdates.length === 0 ? (
         <EmptyState
           icon={<FileText size={22} />}
           title="No updates yet."
@@ -33,6 +50,22 @@ export default function FamilyUpdates() {
         />
       ) : (
         <>
+          {aiUpdates.length > 0 && (
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Weekly Updates</h2>
+              {aiUpdates.map(u => (
+                <div key={u.id} className="card">
+                  <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">{u.text}</p>
+                  <div className="flex items-center gap-3 mt-2 text-xs text-slate-400">
+                    <span className="font-medium text-slate-500">{u.patientName}</span>
+                    <span>{timeAgo(u.published_at)}</span>
+                    <span>Reviewed by care staff</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {allUpdates.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide">Caretaker Notes</h2>

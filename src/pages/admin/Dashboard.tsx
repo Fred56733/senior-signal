@@ -37,6 +37,28 @@ function SweepHealth() {
   )
 }
 
+// AI family updates are paused automatically when too many drafts are rejected
+// in a week (R6). Only an admin can turn them back on, and that is audited.
+function AiDraftingStatus() {
+  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  const load = async () => {
+    const { data } = await supabase.from('rule_configs').select('drafting_enabled').eq('is_active', true).maybeSingle()
+    setEnabled(data ? data.drafting_enabled : null)
+  }
+  useEffect(() => { load() }, [])
+  if (enabled === null || enabled) return null
+  return (
+    <div className="flex items-center gap-2 text-xs px-3 py-2 rounded-btn bg-amber-50 text-amber-900">
+      <span className="h-2 w-2 rounded-full bg-amber-500" />
+      <span className="flex-1">AI family updates are paused because too many drafts were rejected this week. Caretakers write updates by hand until you resume.</span>
+      <Button size="sm" variant="secondary" disabled={busy} onClick={async () => {
+        setBusy(true); await supabase.rpc('set_drafting_enabled', { p_enabled: true }); setBusy(false); load()
+      }}>Resume AI drafting</Button>
+    </div>
+  )
+}
+
 function StatCard({ icon: Icon, label, value, color, sub }: {
   icon: React.ElementType; label: string; value: number | string; color: string; sub?: string
 }) {
@@ -98,6 +120,7 @@ export default function AdminDashboard() {
       </div>
 
       <SweepHealth />
+      <AiDraftingStatus />
 
       {/* Urgent banner */}
       {urgentAlerts > 0 && (

@@ -4,6 +4,56 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-05 — AI family update (items 7, 13)
+
+- **Generated:**
+  - Migration `..._0900_ai_family_update.sql` and `tests/db/ai_update.test.mjs` (30 tests).
+  - Edge Function `supabase/functions/family-update` with two shared modules:
+    - `_shared/family_update.ts`: the pipeline, prompt, output schema and deterministic stub.
+    - `_shared/anthropic_llm.ts`: the Claude adapter.
+  - Caretaker "Family Updates" tab (`src/components/AiDraftsPanel.tsx`), a "Weekly Updates" section on the family Updates page, and an admin banner to resume drafting.
+- **Developer review: PENDING** for:
+  - the input filter in `start_family_update`;
+  - the source check in `record_family_update_output`;
+  - the review state machine in `review_family_update`.
+  
+  The brief requires the AI input filter to be reviewed line by line.
+- **How it works:**
+  - **Who can ask:** only care staff for the resident, and only for an approved link that includes `ai_updates` and was approved by the current decider.
+  - **Input filter (database, not the function):**
+    - last 7 days, approved categories only;
+    - notes only when `family_visible`;
+    - no medication names, alert messages or staff names.
+    
+    Exactly what was sent is stored in `ai_drafts.input_payload` and `input_record_ids`. Tests check that private, staff-only and patient-only notes never appear there.
+  - **Source check:**
+    - every statement must cite at least one id from the input;
+    - on failure, the model is asked once more with the problems; a second failure sets `needs_manual`.
+  - **Content screen:**
+    - patterns for diagnosis, medicine advice, treatment advice, capacity judgments and alarming words, plus the organization's own blocked terms;
+    - over 120 words or above grade 8 (Flesch-Kincaid) also blocks.
+    
+    Hits are shown to the reviewer, and approval is refused while any remain (S8).
+  - **Statuses:** requested → pending_review | needs_manual → approved | rejected | cancelled.
+    - Rejecting needs a reason.
+    - Editing keeps `original_text`.
+    - The model output is recorded only with the service-role key (Edge Function secret).
+    - Approval needs a signed-in caretaker or admin; the service role is refused, so the AI cannot approve its own output.
+  - **Fallback:** if the model errors, refuses, returns a bad shape, or takes over 30 s, the draft becomes `needs_manual` and the caretaker writes it by hand.
+  - **Stop rule (R6):** when 5 or more drafts were reviewed in 7 days and the rejection rate is over the threshold (20%), drafting turns off, admins get one alert per week, and the change is audited. Only an admin can resume it.
+- **Access fix found while building the family page:**
+  - The 0200 policy let a family member select the approved draft row itself, which includes `original_text` (the AI's unedited wording, possibly the blocked advice), the statements, the checks and the model input. None of that was approved for them.
+  - Direct reads of `ai_drafts` are now staff-only. Family get approved updates only through `get_family_view`, which returns id, text and date.
+  - This tightens a control. The tests now read through the view and assert that no other fields come back.
+- **LLM adapter (item 13):**
+  - `LLM_PROVIDER` is a Supabase secret: `stub` (default, deterministic, no key needed) or `anthropic`.
+  - The stub has demo scenarios: normal, bad advice, unsourced, model down, and too slow. They are honored only in stub mode.
+  - The Claude adapter uses `claude-opus-5-5` with structured JSON output and no SDK retries, so the 30 s limit holds. Server-side fallback (`fallbacks: 'default'`) is on: if the model declines, the API retries on a fallback model in the same call.
+  - The API key is only ever a Supabase secret, never in the browser or the repository.
+- **Tests:**
+  - The Node tests import the same TypeScript pipeline the Edge Function runs, against the real migrations in PGlite.
+  - Deno is not installed locally, so the function entry file (`index.ts`) is not type-checked here; the Supabase CLI bundles it on deploy.
+
 ## 2026-12-05 — Family sharing (item 6)
 
 - **Generated:**
