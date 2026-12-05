@@ -49,12 +49,10 @@ import AdminCaretakers from './pages/admin/Caretakers'
 import AdminPatients from './pages/admin/Patients'
 import AdminAlerts from './pages/admin/Alerts'
 import AdminSettings from './pages/admin/Settings'
-const AdminAnalytics      = lazy(() => import('./pages/admin/Analytics'))
-const AdminLeaderboard    = lazy(() => import('./pages/admin/Leaderboard'))
 const AdminAuditLog       = lazy(() => import('./pages/admin/AuditLog'))
 const AdminUserManagement = lazy(() => import('./pages/admin/UserManagement'))
 import {
-  AnalyticsSkeleton, LeaderboardSkeleton, AuditLogSkeleton, UserManagementSkeleton,
+  AuditLogSkeleton, UserManagementSkeleton,
 } from './components/ui/PageSkeletons'
 
 // ── Route guards ──────────────────────────────────────────────────────────────
@@ -106,7 +104,7 @@ function AppRoutes() {
         <Route index element={<CaretakerDashboard />} />
         <Route path="schedule" element={<Schedule />} />
         <Route path="patients" element={<Patients />} />
-        <Route path="patients/add" element={<AddPatient />} />
+        <Route path="patients/add" element={<RequireAuth role="admin"><AddPatient /></RequireAuth>} />
         <Route path="patients/:id" element={<PatientDetail />} />
         <Route path="patients/:id/edit" element={<EditPatient />} />
         <Route path="alerts" element={<Alerts />} />
@@ -156,8 +154,6 @@ function AppRoutes() {
         <Route index element={<AdminDashboard />} />
         <Route path="caretakers" element={<AdminCaretakers />} />
         <Route path="patients" element={<AdminPatients />} />
-        <Route path="analytics"   element={<Suspense fallback={<AnalyticsSkeleton />}><AdminAnalytics /></Suspense>} />
-        <Route path="leaderboard" element={<Suspense fallback={<LeaderboardSkeleton />}><AdminLeaderboard /></Suspense>} />
         <Route path="audit"       element={<Suspense fallback={<AuditLogSkeleton />}><AdminAuditLog /></Suspense>} />
         <Route path="users"       element={<Suspense fallback={<UserManagementSkeleton />}><AdminUserManagement /></Suspense>} />
         <Route path="alerts" element={<AdminAlerts />} />

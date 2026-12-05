@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, Users, Bell, Settings, LogOut, Menu, X, Signal, Shield, BarChart2, Trophy, Search, ClipboardList, UserCog,
+  LayoutDashboard, Users, Bell, Settings, LogOut, Menu, X, Signal, Shield, Search, ClipboardList, UserCog,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext'
@@ -12,8 +12,6 @@ const NAV = [
   { to: '/admin',            icon: LayoutDashboard, label: 'Overview',   end: true },
   { to: '/admin/caretakers', icon: Shield,          label: 'Caretakers' },
   { to: '/admin/patients',   icon: Users,           label: 'Patients' },
-  { to: '/admin/analytics',   icon: BarChart2,    label: 'Analytics' },
-  { to: '/admin/leaderboard', icon: Trophy,      label: 'Leaderboard' },
   { to: '/admin/audit',       icon: ClipboardList, label: 'Audit Log' },
   { to: '/admin/users',       icon: UserCog,       label: 'Users' },
   { to: '/admin/alerts',      icon: Bell,        label: 'Alerts' },

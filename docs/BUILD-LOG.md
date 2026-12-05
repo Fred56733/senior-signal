@@ -4,6 +4,29 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-05 — Public signup off; out-of-scope screens removed (items 3, 9)
+
+- **Hosted Auth config:**
+  - `supabase/config.jsonc` was first aligned to the hosted project's current settings, so that `config push` would change exactly one thing: `enable_signup = false`.
+  - The first push plan would have changed 14 settings, including turning MFA off. It was not run.
+  - `config diff` now shows no differences. Accounts are created only by an admin or by the seed script.
+- **Removed (out of scope per the brief):**
+  - the caretaker "AI Care Insights (Preview)" panel (rule-based text labelled as AI; the real feature is item 7);
+  - Analytics and Leaderboard (pages, routes, nav, skeletons);
+  - caretaker scores, ranks and achievements (`useCaretakerStats`);
+  - the rating card, column, reviews and stubs on the admin pages, plus `DataContext` and the `CareRating` type.
+- **Add Patient:**
+  - Now shown only to admins. Inserting a patient is admin-only in RLS (`patients_insert_admin`).
+  - The `/caretaker/patients/add` route is now also admin-only.
+  - Non-admins see "An administrator assigns patients" instead of a button that would fail.
+- **Verified in a real browser:**
+  - Admin: no Analytics, Leaderboard or ratings; `/admin/leaderboard` redirects to `/admin`; Assign still works; Add Patient is still available.
+  - Maria and the nurse: no AI panel, achievements, performance card or Add Patient; `/caretaker/patients/add` redirects.
+  - 0 console errors.
+  - DB tests: 68/68.
+  - Production bundle contains none of the removed strings.
+- Closes the first three "known gaps" in the entry below.
+
 ## 2026-12-05 — App switched to Supabase (items 1, 3, 4 in part)
 
 - **Generated:**

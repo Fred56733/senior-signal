@@ -4,7 +4,7 @@
 // patients' data. State-changing actions that have rules (check-ins, alerts,
 // sharing, RSVPs) go through server functions (RPCs), not direct table writes.
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import type { Patient, CheckIn, Reminder, Appointment, Alert, Note, User, CareRating } from '../types'
+import type { Patient, CheckIn, Reminder, Appointment, Alert, Note, User } from '../types'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
 import {
@@ -78,10 +78,6 @@ interface DataContextValue {
   endAssignment: (patientId: string, caretakerId: string) => Promise<boolean>
   setUserActive: (userId: string, active: boolean) => Promise<boolean>
 
-  // Caretaker ratings are not part of the design; kept as empty stubs so the
-  // out-of-scope pages that reference them still render.
-  getRatingsForCaretaker: (caretakerId: string) => CareRating[]
-  getAvgRating: (caretakerId: string) => number
 }
 
 const DataContext = createContext<DataContextValue | null>(null)
@@ -387,7 +383,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       notes, addNote, updateNote, getNotesForPatient,
       profiles, getUser, getAllCaretakers, getCaretakerPatients, getCaretakersForPatient,
       assignCaretaker, endAssignment, setUserActive,
-      getRatingsForCaretaker: () => [], getAvgRating: () => 0,
     }}>
       {children}
     </DataContext.Provider>

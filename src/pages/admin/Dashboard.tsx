@@ -1,7 +1,7 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Users, CheckCircle2, AlertTriangle, Shield, Star, TrendingUp, ArrowRight, Activity,
+  Users, CheckCircle2, AlertTriangle, Shield, TrendingUp, ArrowRight, Activity,
 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
@@ -27,23 +27,9 @@ function StatCard({ icon: Icon, label, value, color, sub }: {
   )
 }
 
-function StarRow({ rating }: { rating: number }) {
-  return (
-    <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map(s => (
-        <Star
-          key={s}
-          size={13}
-          className={s <= Math.round(rating) ? 'text-amber-400 fill-amber-400' : 'text-gray-200 fill-gray-200'}
-        />
-      ))}
-    </div>
-  )
-}
-
 export default function AdminDashboard() {
   const navigate = useNavigate()
-  const { patients, alerts, getAllCaretakers, getCaretakerPatients, getAvgRating, getRatingsForCaretaker, checkIns } = useData()
+  const { patients, alerts, getAllCaretakers, getCaretakerPatients, checkIns } = useData()
 
   const caretakers = getAllCaretakers()
   const today = new Date().toISOString().slice(0, 10)
@@ -52,11 +38,6 @@ export default function AdminDashboard() {
   const checkedInToday = patients.filter(p => p.status === 'checked_in').length
   const activeAlerts = alerts.filter(a => a.status !== 'resolved').length
   const urgentAlerts = alerts.filter(a => a.status === 'new' && (a.severity === 'urgent' || a.severity === 'high')).length
-
-  const allRatings = caretakers.flatMap(c => getRatingsForCaretaker(c.id))
-  const overallAvg = allRatings.length > 0
-    ? Math.round((allRatings.reduce((s, r) => s + r.rating, 0) / allRatings.length) * 10) / 10
-    : 0
 
   const recentActivity = [
     ...checkIns
@@ -99,12 +80,11 @@ export default function AdminDashboard() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={Shield}       label="Caretakers"       value={caretakers.length}     color="bg-navy"        sub="active staff" />
         <StatCard icon={Users}        label="Total patients"   value={totalPatients}          color="bg-brand-600"   sub="under care" />
         <StatCard icon={CheckCircle2} label="Checked in today" value={checkedInToday}         color="bg-green-600"   sub={`of ${totalPatients}`} />
         <StatCard icon={AlertTriangle}label="Active alerts"    value={activeAlerts}           color={activeAlerts > 0 ? 'bg-red-500' : 'bg-slate-400'} />
-        <StatCard icon={Star}         label="Avg caretaker rating" value={overallAvg > 0 ? `${overallAvg} ★` : '—'} color="bg-amber-500" sub={`${allRatings.length} review${allRatings.length !== 1 ? 's' : ''}`} />
       </div>
 
       {/* Main grid */}
@@ -112,7 +92,7 @@ export default function AdminDashboard() {
         {/* Caretaker overview */}
         <div className="lg:col-span-2 card">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-navy">Caretaker Performance</h2>
+            <h2 className="font-semibold text-navy">Caretaker Coverage</h2>
             <Button size="sm" variant="ghost" onClick={() => navigate('/admin/caretakers')} rightIcon={<ArrowRight size={14} />}>
               All caretakers
             </Button>
@@ -123,16 +103,13 @@ export default function AdminDashboard() {
                 <tr className="border-b border-gray-100">
                   <th className="text-left py-2 pr-4 text-xs font-semibold text-slate-500 uppercase tracking-wide">Caretaker</th>
                   <th className="text-left py-2 pr-4 text-xs font-semibold text-slate-500 uppercase tracking-wide">Patients</th>
-                  <th className="text-left py-2 pr-4 text-xs font-semibold text-slate-500 uppercase tracking-wide">Checked in</th>
-                  <th className="text-left py-2 text-xs font-semibold text-slate-500 uppercase tracking-wide">Rating</th>
+                  <th className="text-left py-2 text-xs font-semibold text-slate-500 uppercase tracking-wide">Checked in today</th>
                 </tr>
               </thead>
               <tbody>
                 {caretakers.map(ct => {
                   const ctPatients = getCaretakerPatients(ct.id)
                   const ctChecked = ctPatients.filter(p => p.status === 'checked_in').length
-                  const avgRating = getAvgRating(ct.id)
-                  const ratingCount = getRatingsForCaretaker(ct.id).length
                   return (
                     <tr key={ct.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
                       <td className="py-3 pr-4">
@@ -147,20 +124,10 @@ export default function AdminDashboard() {
                         </div>
                       </td>
                       <td className="py-3 pr-4 text-slate-600">{ctPatients.length}</td>
-                      <td className="py-3 pr-4">
+                      <td className="py-3">
                         <span className={`font-medium ${ctChecked === ctPatients.length && ctPatients.length > 0 ? 'text-green-600' : 'text-slate-600'}`}>
                           {ctChecked}/{ctPatients.length}
                         </span>
-                      </td>
-                      <td className="py-3">
-                        {avgRating > 0 ? (
-                          <div className="flex items-center gap-1.5">
-                            <StarRow rating={avgRating} />
-                            <span className="text-xs text-slate-500">{avgRating} ({ratingCount})</span>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-slate-400">No ratings yet</span>
-                        )}
                       </td>
                     </tr>
                   )

@@ -56,9 +56,11 @@ export default function Patients() {
           <h1 className="text-2xl font-bold text-navy">Patients</h1>
           <p className="text-sm text-slate-500">{allPatients.length} patient{allPatients.length !== 1 ? 's' : ''} assigned</p>
         </div>
-        <Button onClick={() => navigate('/caretaker/patients/add')} leftIcon={<Plus size={16} />}>
-          Add Patient
-        </Button>
+        {user?.role === 'admin' && (
+          <Button onClick={() => navigate('/caretaker/patients/add')} leftIcon={<Plus size={16} />}>
+            Add Patient
+          </Button>
+        )}
       </div>
 
       {/* Search + filter */}
@@ -94,7 +96,7 @@ export default function Patients() {
           icon={<UserPlus size={24} />}
           title={search || filter !== 'all' ? 'No patients match your search.' : "You haven't added any patients yet."}
           description={search || filter !== 'all' ? 'Try adjusting your search or filter.' : undefined}
-          action={!search && filter === 'all' ? { label: 'Add Your First Patient', onClick: () => navigate('/caretaker/patients/add') } : undefined}
+          action={!search && filter === 'all' && user?.role === 'admin' ? { label: 'Add Your First Patient', onClick: () => navigate('/caretaker/patients/add') } : undefined}
         />
       ) : (
         <div className="grid gap-3">

@@ -2,13 +2,12 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Users, CheckCircle2, AlertTriangle, Bell, Clock, CalendarDays, ArrowRight,
-  Activity, Sparkles, TrendingUp, TrendingDown, Minus, Trophy,
+  Activity, TrendingUp, TrendingDown, Minus,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
-import { useCaretakerStats } from '../../hooks/useCaretakerStats'
 import { timeAgo, formatDate } from '../../utils/helpers'
 import type { Patient } from '../../types'
 
@@ -112,59 +111,11 @@ function PatientStatusCard({ patient, lastCheckIn }: { patient: Patient; lastChe
   )
 }
 
-// ── AI Insights placeholder ────────────────────────────────────────────────────
-
-function AIInsightsPanel({ patients }: { patients: Patient[] }) {
-  const missedCount = patients.filter(p => p.status === 'missed').length
-  const needsHelp = patients.find(p => p.status === 'needs_help')
-  const allGood = patients.every(p => p.status === 'checked_in')
-
-  return (
-    <div className="card border-brand-200 bg-gradient-to-br from-brand-50 to-white">
-      <div className="flex items-center gap-2 mb-3">
-        <Sparkles size={16} className="text-brand-600" />
-        <h3 className="font-semibold text-navy text-sm">AI Care Insights</h3>
-        <span className="ml-auto text-xs bg-brand-100 text-brand-600 px-2 py-0.5 rounded-full">Preview</span>
-      </div>
-      <div className="space-y-2 text-sm text-slate-600">
-        {allGood && (
-          <p className="flex items-start gap-2">
-            <CheckCircle2 size={14} className="text-green-500 mt-0.5 flex-shrink-0" />
-            All patients have checked in today. No action needed.
-          </p>
-        )}
-        {needsHelp && (
-          <p className="flex items-start gap-2">
-            <AlertTriangle size={14} className="text-red-500 mt-0.5 flex-shrink-0" />
-            <strong>{needsHelp.first_name}</strong> requested help. Consider calling or visiting.
-          </p>
-        )}
-        {missedCount > 0 && (
-          <p className="flex items-start gap-2">
-            <Clock size={14} className="text-amber-500 mt-0.5 flex-shrink-0" />
-            {missedCount} patient{missedCount > 1 ? 's have' : ' has'} missed check-ins today. A follow-up call is recommended.
-          </p>
-        )}
-        {!allGood && !needsHelp && missedCount === 0 && (
-          <p className="flex items-start gap-2">
-            <Activity size={14} className="text-brand-500 mt-0.5 flex-shrink-0" />
-            Some check-ins are still pending. No urgent concerns detected.
-          </p>
-        )}
-      </div>
-      <p className="text-xs text-slate-400 mt-3 pt-3 border-t border-brand-100">
-        AI summaries are informational only and not medical advice.
-      </p>
-    </div>
-  )
-}
-
 // ── Main dashboard ─────────────────────────────────────────────────────────────
 
 export default function CaretakerDashboard() {
   const { user } = useAuth()
   const { getPatientsForUser, checkIns, alerts, reminders, appointments } = useData()
-  const stats = useCaretakerStats(user?.id ?? '')
   const navigate = useNavigate()
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
@@ -216,14 +167,17 @@ export default function CaretakerDashboard() {
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
         </div>
-        <Button
-          size="sm"
-          leftIcon={<Users size={14} />}
-          onClick={() => navigate('/caretaker/patients/add')}
-          variant="secondary"
-        >
-          Add Patient
-        </Button>
+        {/* Only admins may add patients (patients_insert_admin policy). */}
+        {user?.role === 'admin' && (
+          <Button
+            size="sm"
+            leftIcon={<Users size={14} />}
+            onClick={() => navigate('/caretaker/patients/add')}
+            variant="secondary"
+          >
+            Add Patient
+          </Button>
+        )}
       </div>
 
       {/* Urgent alerts banner */}
@@ -301,14 +255,8 @@ export default function CaretakerDashboard() {
 
           {myPatients.length === 0 ? (
             <div className="text-center py-8">
-              <p className="text-slate-400 text-sm">No patients yet.</p>
-              <Button
-                size="sm"
-                className="mt-3"
-                onClick={() => navigate('/caretaker/patients/add')}
-              >
-                Add Your First Patient
-              </Button>
+              <p className="text-slate-400 text-sm">No patients assigned to you yet.</p>
+              <p className="text-slate-400 text-xs mt-1">An administrator assigns patients to caretakers.</p>
             </div>
           ) : (
             <div>
@@ -332,36 +280,6 @@ export default function CaretakerDashboard() {
 
         {/* Right column */}
         <div className="space-y-5">
-          {/* Achievements — only shown when at least one badge earned */}
-          {stats.badges.length > 0 && (
-            <div className="card bg-gradient-to-br from-amber-50 to-white border-amber-200 space-y-2.5">
-              <div className="flex items-center gap-2">
-                <Trophy size={14} className="text-amber-500" />
-                <p className="text-sm font-semibold text-navy">Your Achievements</p>
-                {stats.totalCaretakers > 1 && (
-                  <span className="ml-auto text-[10px] font-semibold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
-                    #{stats.rank} of {stats.totalCaretakers}
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {stats.badges.map(b => (
-                  <span key={b} className="text-[11px] font-semibold px-2 py-1 rounded-full bg-white border border-amber-200 text-amber-700">
-                    {b}
-                  </span>
-                ))}
-              </div>
-              <p className="text-xs text-amber-700/70">
-                {stats.badges.length === 1
-                  ? 'You\'ve earned an achievement this period!'
-                  : `You've earned ${stats.badges.length} achievements — great work!`}
-              </p>
-            </div>
-          )}
-
-          {/* AI Insights */}
-          {myPatients.length > 0 && <AIInsightsPanel patients={myPatients} />}
-
           {/* Alerts */}
           <div className="card">
             <div className="flex items-center justify-between mb-3">
