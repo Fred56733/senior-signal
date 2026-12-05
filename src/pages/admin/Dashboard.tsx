@@ -86,7 +86,7 @@ export default function AdminDashboard() {
   const today = new Date().toISOString().slice(0, 10)
 
   const totalPatients = patients.length
-  const checkedInToday = patients.filter(p => p.status === 'checked_in').length
+  const checkedInToday = patients.filter(p => (p.status === 'checked_in' || p.status === 'helped')).length
   const activeAlerts = alerts.filter(a => a.status !== 'resolved').length
   // Definitions shown on screen (item 9): "active" = not resolved (new + in progress);
   // the banner counts urgent or high alerts nobody has started yet (status new).
@@ -165,7 +165,7 @@ export default function AdminDashboard() {
               <tbody>
                 {caretakers.map(ct => {
                   const ctPatients = getCaretakerPatients(ct.id)
-                  const ctChecked = ctPatients.filter(p => p.status === 'checked_in').length
+                  const ctChecked = ctPatients.filter(p => (p.status === 'checked_in' || p.status === 'helped')).length
                   return (
                     <tr key={ct.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
                       <td className="py-3 pr-4">
@@ -204,6 +204,7 @@ export default function AdminDashboard() {
                 { label: 'Pending',    status: 'pending'    as const, color: 'bg-amber-400' },
                 { label: 'Missed',     status: 'missed'     as const, color: 'bg-red-400' },
                 { label: 'Needs Help', status: 'needs_help' as const, color: 'bg-red-600' },
+                { label: 'Helped',     status: 'helped'     as const, color: 'bg-green-400' },
               ].map(({ label, status, color }) => {
                 const count = patients.filter(p => p.status === status).length
                 const pct = totalPatients === 0 ? 0 : Math.round((count / totalPatients) * 100)

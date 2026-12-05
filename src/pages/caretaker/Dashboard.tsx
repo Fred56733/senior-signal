@@ -77,6 +77,7 @@ function PatientStatusCard({ patient, lastCheckIn }: { patient: Patient; lastChe
     pending:    'bg-amber-400 animate-pulse',
     missed:     'bg-red-500',
     needs_help: 'bg-red-500 animate-ping',
+    helped:     'bg-green-400',
     inactive:   'bg-gray-300',
   }
 
@@ -121,7 +122,7 @@ export default function CaretakerDashboard() {
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
   const today = new Date().toISOString().slice(0, 10)
 
-  const checkedInCount = myPatients.filter(p => p.status === 'checked_in').length
+  const checkedInCount = myPatients.filter(p => (p.status === 'checked_in' || p.status === 'helped')).length
   const missedCount = myPatients.filter(p => p.status === 'missed').length
   const needsHelpCount = myPatients.filter(p => p.status === 'needs_help').length
   const activeAlerts = alerts.filter(a => myPatients.some(p => p.id === a.patient_id) && a.status !== 'resolved')
@@ -263,7 +264,7 @@ export default function CaretakerDashboard() {
               {/* Sort: needs_help first, then missed, then pending, then checked_in */}
               {[...myPatients]
                 .sort((a, b) => {
-                  const order = { needs_help: 0, missed: 1, pending: 2, checked_in: 3, inactive: 4 }
+                  const order: Record<Patient['status'], number> = { needs_help: 0, missed: 1, pending: 2, helped: 3, checked_in: 3, inactive: 4 }
                   return (order[a.status] ?? 5) - (order[b.status] ?? 5)
                 })
                 .slice(0, 8)

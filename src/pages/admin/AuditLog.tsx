@@ -22,12 +22,28 @@ interface AuditRow {
   detail: Record<string, unknown> | null
 }
 
-type Filter = 'all' | 'denied' | 'success'
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'denied', label: 'Denied access' },
-  { key: 'success', label: 'Changes' },
+type Filter = 'all' | 'denied' | 'failed_login' | 'tamper' | 'login' | 'success'
+const FILTERS: { key: Filter; label: string; match: (r: AuditRow) => boolean }[] = [
+  { key: 'all',          label: 'All',                  match: () => true },
+  { key: 'denied',       label: 'Denied access',        match: r => r.action === 'access.denied' },
+  { key: 'failed_login', label: 'Failed logins',        match: r => r.action === 'auth.login_failed' },
+  { key: 'tamper',       label: 'Edit/delete attempts', match: r => r.action === 'audit.tamper_refused' },
+  { key: 'login',        label: 'Logins',               match: r => r.action === 'auth.login' },
+  { key: 'success',      label: 'Changes',              match: r => r.outcome === 'success' && r.action !== 'auth.login' },
 ]
+
+// Plain-language summary of the extra facts some entries carry.
+function describe(r: AuditRow): string | null {
+  const d = r.detail ?? {}
+  if (r.action === 'auth.login_failed') {
+    return `${String(d.email ?? '')}${d.known_account ? '' : ' (no such account)'} · reported by the login page`
+  }
+  if (r.action === 'audit.tamper_refused') {
+    return `Tried to ${String(d.operation ?? 'change')} audit entries as ${String(d.db_role ?? 'unknown')}. Nothing was changed.`
+  }
+  if (typeof d.via === 'string') return `via ${d.via}`
+  return null
+}
 
 export default function AuditLog() {
   const { getUser, getPatient } = useData()
@@ -47,7 +63,7 @@ export default function AuditLog() {
   useEffect(() => { load() }, [])
 
   const shown = useMemo(
-    () => (filter === 'all' ? rows : rows.filter(r => r.outcome === filter)),
+    () => rows.filter(FILTERS.find(f => f.key === filter)!.match),
     [rows, filter],
   )
 
@@ -61,7 +77,7 @@ export default function AuditLog() {
           </div>
           <h1 className="text-2xl font-bold text-navy">Audit Log</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Insert-only record of actions and denied access in your organization. Entries cannot be edited or deleted.
+            Insert-only record of sign-ins, changes and denied access in your organization. Entries cannot be edited or deleted; attempts to do so are refused and listed here.
           </p>
         </div>
         <button onClick={load} className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-navy">
@@ -80,7 +96,7 @@ export default function AuditLog() {
           >
             {f.label}
             <span className={`ml-1.5 text-xs ${filter === f.key ? 'text-white/70' : 'text-slate-400'}`}>
-              {f.key === 'all' ? rows.length : rows.filter(r => r.outcome === f.key).length}
+              {rows.filter(f.match).length}
             </span>
           </button>
         ))}
@@ -115,7 +131,9 @@ export default function AuditLog() {
                       )}
                     </p>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      {actor ? `${actor.full_name} (${r.actor_role ?? actor.role})` : r.actor_id ? `User ${r.actor_id.slice(0, 8)}` : 'System'}
+                      {actor ? `${actor.full_name} (${r.actor_role ?? actor.role})`
+                        : r.actor_id ? `User ${r.actor_id.slice(0, 8)}`
+                        : r.action === 'auth.login_failed' ? 'Not signed in' : 'System'}
                       {r.record_type && ` · ${r.record_type}`}
                       {patient && ` · ${patient.full_name}`}
                       {!patient && r.patient_id && ` · patient ${r.patient_id.slice(0, 8)}`}
@@ -125,9 +143,7 @@ export default function AuditLog() {
                         {JSON.stringify(r.prior_value)} → {JSON.stringify(r.new_value)}
                       </p>
                     )}
-                    {r.detail && typeof r.detail.via === 'string' && (
-                      <p className="text-xs text-slate-400 mt-0.5">via {r.detail.via}</p>
-                    )}
+                    {describe(r) && <p className="text-xs text-slate-400 mt-0.5">{describe(r)}</p>}
                   </div>
                   <span className="text-xs text-slate-400 flex-shrink-0 whitespace-nowrap" title={new Date(r.at).toLocaleString()}>
                     {timeAgo(r.at)}

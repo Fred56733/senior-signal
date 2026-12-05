@@ -97,7 +97,8 @@ export function derivePatientStatus(p: { id: string; active: boolean }, checkIns
   const today = checkIns.find(c => c.patient_id === p.id && c.check_in_date === localDate())
   if (!today) return 'pending'
   if (today.status === 'completed') return 'checked_in'
-  if (today.status === 'needs_help') return 'needs_help'
+  // The day's record stays needs_help for the history; once the help alert is resolved the card says so.
+  if (today.status === 'needs_help') return 'helped'
   if (today.status === 'missed') return 'missed'
   return 'pending'
 }

@@ -16,6 +16,7 @@ const FILTERS: { label: string; value: PatientStatus | 'all' }[] = [
   { label: 'Pending',    value: 'pending' },
   { label: 'Missed',     value: 'missed' },
   { label: 'Needs Help', value: 'needs_help' },
+  { label: 'Helped', value: 'helped' },
 ]
 
 export default function Patients() {

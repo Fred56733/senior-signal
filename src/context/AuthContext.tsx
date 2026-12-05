@@ -114,6 +114,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSignedOutReason(null)
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
     if (error || !data.user) {
+      // Record the failed attempt for the admin audit view (item 8/12). Wrong
+      // credentials only, not network errors. Fire and forget: the server returns
+      // nothing, so this reveals nothing about whether the account exists.
+      if (error && (error.code === 'invalid_credentials' || error.status === 400)) {
+        void supabase.rpc('log_failed_login', { p_email: email.trim().toLowerCase() })
+      }
       // Same message for unknown email and wrong password (no account enumeration).
       return { ok: false, error: 'Incorrect email or password.' }
     }

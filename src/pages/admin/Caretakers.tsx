@@ -36,7 +36,7 @@ export default function AdminCaretakers() {
       <div className="space-y-4">
         {caretakers.map(ct => {
           const ctPatients = getCaretakerPatients(ct.id)
-          const checkedIn = ctPatients.filter(p => p.status === 'checked_in').length
+          const checkedIn = ctPatients.filter(p => (p.status === 'checked_in' || p.status === 'helped')).length
           const missed = ctPatients.filter(p => p.status === 'missed' || p.status === 'needs_help').length
 
           return (
@@ -97,7 +97,7 @@ export default function AdminCaretakers() {
                         className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 hover:bg-brand-50 text-xs font-medium text-slate-700 transition-colors"
                       >
                         <div className={`h-1.5 w-1.5 rounded-full ${
-                          p.status === 'checked_in' ? 'bg-green-500' :
+                          p.status === 'checked_in' || p.status === 'helped' ? 'bg-green-500' :
                           p.status === 'needs_help' || p.status === 'missed' ? 'bg-red-500' :
                           'bg-amber-400'
                         }`} />
@@ -149,7 +149,7 @@ export default function AdminCaretakers() {
                       <p className="text-xs text-slate-500">Age {p.age}{p.conditions ? ` · ${p.conditions.split(',')[0].trim()}` : ''}</p>
                     </div>
                     <div className={`h-2 w-2 rounded-full flex-shrink-0 ${
-                      p.status === 'checked_in' ? 'bg-green-500' :
+                      p.status === 'checked_in' || p.status === 'helped' ? 'bg-green-500' :
                       p.status === 'needs_help' || p.status === 'missed' ? 'bg-red-500 animate-pulse' :
                       'bg-amber-400'
                     }`} />

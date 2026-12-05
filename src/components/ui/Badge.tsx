@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import type { PatientStatus, AlertSeverity, AlertStatus } from '../../types'
 
 type Variant =
-  | 'checked_in' | 'pending' | 'missed' | 'needs_help' | 'inactive'
+  | 'checked_in' | 'pending' | 'missed' | 'needs_help' | 'helped' | 'inactive'
   | 'urgent' | 'high' | 'medium' | 'low'
   | 'new' | 'in_progress' | 'resolved'
   | 'completed'
@@ -13,6 +13,7 @@ const MAP: Record<Variant, string> = {
   pending:     'bg-amber-100 text-amber-800',
   missed:      'bg-red-100 text-red-800',
   needs_help:  'bg-red-100 text-red-800',
+  helped:      'bg-green-100 text-green-800',
   inactive:    'bg-gray-100 text-gray-600',
   urgent:      'bg-red-100 text-red-800',
   high:        'bg-red-50 text-red-700',
@@ -34,6 +35,7 @@ const LABEL: Record<Variant, string> = {
   pending:     'Pending',
   missed:      'Missed',
   needs_help:  'Needs Help',
+  helped:      'Helped',
   inactive:    'Inactive',
   urgent:      'Urgent',
   high:        'High',
@@ -68,7 +70,7 @@ export function Badge({ variant, label, className, dot }: Props) {
       {dot && (
         <span className={clsx(
           'w-1.5 h-1.5 rounded-full',
-          v === 'checked_in' || v === 'resolved' || v === 'completed' || v === 'success' ? 'bg-green-500' :
+          v === 'checked_in' || v === 'helped' || v === 'resolved' || v === 'completed' || v === 'success' ? 'bg-green-500' :
           v === 'pending' || v === 'medium' || v === 'in_progress' || v === 'warning' ? 'bg-amber-500' :
           v === 'missed' || v === 'needs_help' || v === 'urgent' || v === 'high' || v === 'error' ? 'bg-red-500' :
           v === 'low' || v === 'new' || v === 'info' ? 'bg-blue-500' :

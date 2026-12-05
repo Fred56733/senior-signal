@@ -1,6 +1,6 @@
 export type UserRole = 'admin' | 'caretaker' | 'nurse' | 'patient' | 'family'
 
-export type PatientStatus = 'checked_in' | 'pending' | 'missed' | 'needs_help' | 'inactive'
+export type PatientStatus = 'checked_in' | 'pending' | 'missed' | 'needs_help' | 'helped' | 'inactive'
 
 export type AlertSeverity = 'low' | 'medium' | 'high' | 'urgent'
 export type AlertStatus = 'new' | 'in_progress' | 'resolved'
