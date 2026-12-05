@@ -6,9 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:db": "node --test --test-reporter=spec 'tests/db/*.test.mjs'",
+    "db:seed": "node --env-file=.env.local --env-file=.env.server.local scripts/seed.mjs",
+    "smoke:remote": "node --env-file=.env.local scripts/smoke-remote.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.395.0",
     "react": "^18.3.1",
@@ -17,6 +21,7 @@
     "recharts": "^3.8.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
