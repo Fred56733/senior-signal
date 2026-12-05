@@ -50,6 +50,18 @@ brief requires the developer to review line by line.
   - The stub has demo scenarios: normal, bad advice, unsourced, model down, and too slow. They are honored only in stub mode.
   - The Claude adapter uses `claude-opus-5-5` with structured JSON output and no SDK retries, so the 30 s limit holds. Server-side fallback (`fallbacks: 'default'`) is on: if the model declines, the API retries on a fallback model in the same call.
   - The API key is only ever a Supabase secret, never in the browser or the repository.
+- **Verified on the hosted project:**
+  - Done: migration pushed, function deployed, `LLM_PROVIDER=stub`.
+  - S8: the bad-advice draft was ready in about 2 s and showed 7 screen hits. Approve was disabled.
+  - The caretaker removed the sentence (the original was kept), the checks passed, and she approved.
+  - Laura's Updates page shows only the edited text, marked "Reviewed by care staff".
+  - Model down: the draft went to "Write by hand" and was rejected with a reason.
+  - Model slow: the draft became `needs_manual` after 31 s (cut off at 30 s).
+  - Every stored model input held 13 records with 1 family-visible note and 0 restricted notes.
+  - A caretaker calling `record_family_update_output` got "permission denied" (42501).
+  - Laura's direct read of `ai_drafts` returned nothing.
+  - The audit trail shows requested, generated, edited, approved, needs_manual and rejected, each with its actor role.
+  - 0 console errors.
 - **Tests:**
   - The Node tests import the same TypeScript pipeline the Edge Function runs, against the real migrations in PGlite.
   - Deno is not installed locally, so the function entry file (`index.ts`) is not type-checked here; the Supabase CLI bundles it on deploy.
