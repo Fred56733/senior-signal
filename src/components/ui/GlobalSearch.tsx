@@ -86,6 +86,7 @@ export function GlobalSearch({ open, onClose }: Props) {
 
     notes
       .filter(n => visiblePatients.some(p => p.id === n.patient_id))
+      .filter(n => !(n.visibility === 'private' && n.created_by !== user?.id))
       .forEach(n => {
         if (n.note_text.toLowerCase().includes(q)) {
           const patient = visiblePatients.find(p => p.id === n.patient_id)

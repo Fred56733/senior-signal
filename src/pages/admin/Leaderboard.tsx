@@ -166,12 +166,12 @@ export default function Leaderboard() {
             Score = 40% avg rating · 35% 7-day check-in · 25% patient satisfaction
           </p>
         </div>
-        <div className="flex items-center gap-1 bg-gray-100 rounded-btn p-1">
+        <div className="flex flex-wrap gap-1 bg-gray-100 rounded-btn p-1">
           {SORT_OPTIONS.map(opt => (
             <button
               key={opt.key}
               onClick={() => setSortBy(opt.key)}
-              className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded text-sm font-medium transition-colors whitespace-nowrap ${
                 sortBy === opt.key ? 'bg-white text-navy shadow-sm' : 'text-slate-500 hover:text-slate-700'
               }`}
             >

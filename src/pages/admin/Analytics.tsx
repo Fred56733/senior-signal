@@ -3,10 +3,11 @@ import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts'
-import { TrendingUp, CheckCircle2, AlertTriangle, Users, Activity, Download } from 'lucide-react'
+import { TrendingUp, CheckCircle2, AlertTriangle, Users, Activity, Download, X } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { exportCsv } from '../../utils/exportCsv'
 import { Button } from '../../components/ui/Button'
+import { Badge } from '../../components/ui/Badge'
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -52,6 +53,50 @@ function StatCard({
   )
 }
 
+// ── drill-down modal ──────────────────────────────────────────────────────────
+
+function DrillModal({
+  title, patients: items, onClose,
+}: {
+  title: string
+  patients: Array<{ id: string; full_name: string; status: string; age: number; conditions?: string; primary_doctor?: string }>
+  onClose: () => void
+}) {
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto">
+      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+      <div className="flex min-h-full items-center justify-center p-4">
+        <div className="relative w-full max-w-lg bg-white rounded-card shadow-xl">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+            <h2 className="text-base font-semibold text-navy">{title}</h2>
+            <button onClick={onClose} className="rounded-full p-1.5 text-slate-400 hover:bg-gray-100">
+              <X size={16} />
+            </button>
+          </div>
+          <div className="p-4 max-h-[60vh] overflow-y-auto space-y-2">
+            {items.length === 0 ? (
+              <p className="text-sm text-slate-400 text-center py-6">No patients.</p>
+            ) : items.map(p => (
+              <div key={p.id} className="flex items-center gap-3 p-3 rounded-btn bg-gray-50 hover:bg-gray-100 transition-colors">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-brand-700 font-bold text-sm flex-shrink-0">
+                  {p.full_name.charAt(0)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-navy text-sm truncate">{p.full_name}</p>
+                  <p className="text-xs text-slate-400 truncate">
+                    Age {p.age}{p.primary_doctor ? ` · ${p.primary_doctor}` : ''}{p.conditions ? ` · ${p.conditions}` : ''}
+                  </p>
+                </div>
+                <Badge variant={p.status as any} dot />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ── custom tooltip ────────────────────────────────────────────────────────────
 
 function ChartTip({ active, payload, label }: any) {
@@ -70,6 +115,8 @@ function ChartTip({ active, payload, label }: any) {
 
 export default function Analytics() {
   const { patients, checkIns, alerts, getAllCaretakers, getCaretakerPatients } = useData()
+  const [drillTitle, setDrillTitle] = useState<string | null>(null)
+  const [drillPatients, setDrillPatients] = useState<typeof patients>([])
 
   const handleExportCheckIns = () => {
     exportCsv(
@@ -128,11 +175,19 @@ export default function Analytics() {
 
   // ── patient status donut ────────────────────────────────────────────────────
   const statusCounts = [
-    { name: 'Checked In', value: patients.filter(p => p.status === 'checked_in').length, color: STATUS_COLORS.checked_in },
-    { name: 'Pending',    value: patients.filter(p => p.status === 'pending').length,    color: STATUS_COLORS.pending },
-    { name: 'Missed',     value: patients.filter(p => p.status === 'missed').length,     color: STATUS_COLORS.missed },
-    { name: 'Needs Help', value: patients.filter(p => p.status === 'needs_help').length, color: STATUS_COLORS.needs_help },
+    { name: 'Checked In', value: patients.filter(p => p.status === 'checked_in').length, color: STATUS_COLORS.checked_in, key: 'checked_in' },
+    { name: 'Pending',    value: patients.filter(p => p.status === 'pending').length,    color: STATUS_COLORS.pending,    key: 'pending' },
+    { name: 'Missed',     value: patients.filter(p => p.status === 'missed').length,     color: STATUS_COLORS.missed,     key: 'missed' },
+    { name: 'Needs Help', value: patients.filter(p => p.status === 'needs_help').length, color: STATUS_COLORS.needs_help, key: 'needs_help' },
   ].filter(s => s.value > 0)
+
+  const handleStatusDrill = (_: any, index: number) => {
+    const entry = statusCounts[index]
+    if (!entry) return
+    const matching = patients.filter(p => p.status === entry.key)
+    setDrillTitle(`${entry.name} — ${matching.length} patient${matching.length !== 1 ? 's' : ''}`)
+    setDrillPatients(matching)
+  }
 
   // ── caretaker comparison ────────────────────────────────────────────────────
   const ctComparison = caretakers.map(ct => {
@@ -140,11 +195,22 @@ export default function Analytics() {
     const checkedIn = ctPatients.filter(p => p.status === 'checked_in').length
     const pct = ctPatients.length > 0 ? Math.round((checkedIn / ctPatients.length) * 100) : 0
     return {
+      id: ct.id,
       name: ct.full_name.split(' ')[0],
       Patients: ctPatients.length,
       'Check-in %': pct,
     }
   })
+
+  const handleCaretakerDrill = (data: any) => {
+    if (!data?.activePayload?.[0]) return
+    const entry = data.activePayload[0].payload
+    const ct = caretakers.find(c => c.id === entry.id)
+    if (!ct) return
+    const ctPatients = getCaretakerPatients(ct.id)
+    setDrillTitle(`${ct.full_name}'s Patients — ${ctPatients.length}`)
+    setDrillPatients(ctPatients)
+  }
 
   // ── summary stats ───────────────────────────────────────────────────────────
   const periodCheckins = checkIns.filter(c => days.includes(c.check_in_date))
@@ -164,6 +230,9 @@ export default function Analytics() {
 
   return (
     <div className="px-5 py-6 max-w-7xl mx-auto space-y-6">
+      {drillTitle && (
+        <DrillModal title={drillTitle} patients={drillPatients} onClose={() => setDrillTitle(null)} />
+      )}
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
@@ -271,7 +340,7 @@ export default function Analytics() {
 
         <div className="card flex flex-col">
           <h2 className="font-semibold text-navy mb-1">Patient Status Today</h2>
-          <p className="text-xs text-slate-400 mb-4">Current status across all {patients.length} patients</p>
+          <p className="text-xs text-slate-400 mb-4">Click a segment to see patients · {patients.length} total</p>
           {statusCounts.length === 0 ? (
             <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">No data</div>
           ) : (
@@ -286,6 +355,8 @@ export default function Analytics() {
                     outerRadius={70}
                     paddingAngle={3}
                     dataKey="value"
+                    onClick={handleStatusDrill}
+                    cursor="pointer"
                   >
                     {statusCounts.map((entry, i) => (
                       <Cell key={i} fill={entry.color} />
@@ -295,14 +366,18 @@ export default function Analytics() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="space-y-1.5 mt-2">
-                {statusCounts.map(s => (
-                  <div key={s.name} className="flex items-center justify-between text-xs">
+                {statusCounts.map((s, i) => (
+                  <button
+                    key={s.name}
+                    onClick={() => handleStatusDrill(null, i)}
+                    className="w-full flex items-center justify-between text-xs hover:bg-gray-50 rounded px-1 py-0.5 transition-colors"
+                  >
                     <div className="flex items-center gap-1.5">
                       <div className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />
                       <span className="text-slate-600">{s.name}</span>
                     </div>
                     <span className="font-semibold text-navy">{s.value}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             </>
@@ -351,9 +426,15 @@ export default function Analytics() {
       {ctComparison.length > 0 && (
         <div className="card">
           <h2 className="font-semibold text-navy mb-1">Caretaker Comparison</h2>
-          <p className="text-xs text-slate-400 mb-4">Patient load and today's check-in completion rate</p>
+          <p className="text-xs text-slate-400 mb-4">Click a bar to see that caretaker's patients</p>
           <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={ctComparison} margin={{ top: 4, right: 8, left: -20, bottom: 0 }} layout="vertical">
+            <BarChart
+              data={ctComparison}
+              margin={{ top: 4, right: 8, left: -20, bottom: 0 }}
+              layout="vertical"
+              onClick={handleCaretakerDrill}
+              style={{ cursor: 'pointer' }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
               <XAxis type="number" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
               <YAxis type="category" dataKey="name" tick={{ fontSize: 12, fill: '#334155' }} axisLine={false} tickLine={false} width={70} />
