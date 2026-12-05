@@ -255,8 +255,21 @@ test("caretaker cannot edit another author's note (Dan's on Robert)", async () =
 
 test('nobody can delete notes or audit events from the client', async () => {
   await asFails(db, U.maria, `delete from public.notes where patient_id = '${P.helen}'`)
-  await asFails(db, U.admin, `delete from public.audit_events`)
-  await asFails(db, U.admin, `update public.audit_events set action = 'x'`)
+  // Audit entries: the attempt is accepted as a statement, changes nothing, and is logged.
+  const before = (await db.query(`select count(*)::int n, max(id) last from public.audit_events`)).rows[0]
+  assert.equal((await as(db, U.admin, `delete from public.audit_events returning id`)).length, 0)
+  assert.equal((await as(db, U.admin, `update public.audit_events set action = 'x' returning id`)).length, 0)
+  const kept = (await db.query(`select count(*)::int n from public.audit_events where id <= $1`, [before.last])).rows[0]
+  assert.equal(kept.n, before.n)
+  assert.equal((await db.query(`select count(*)::int n from public.audit_events where action = 'x'`)).rows[0].n, 0)
+  const logged = (await db.query(`select actor_id, outcome, detail->>'operation' op from public.audit_events
+                                  where action = 'audit.tamper_refused' and id > $1 order by id`, [before.last])).rows
+  assert.deepEqual(logged, [
+    { actor_id: U.admin, outcome: 'denied', op: 'delete' },
+    { actor_id: U.admin, outcome: 'denied', op: 'update' },
+  ])
+  // Not signed in: no permission at all.
+  await asFails(db, null, `delete from public.audit_events`)
 })
 
 test('FR-07 independence mode cannot be changed by direct update, even by admin', async () => {

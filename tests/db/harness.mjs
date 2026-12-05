@@ -14,7 +14,7 @@ const migrationsDir = join(here, '..', '..', 'supabase', 'migrations')
 // Mirrors what Supabase provides before any project migration runs.
 const SUPABASE_STUB = `
 create schema auth;
-create table auth.users (id uuid primary key, email text);
+create table auth.users (id uuid primary key, email text, last_sign_in_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(
     nullif(current_setting('request.jwt.claim.sub', true), ''),

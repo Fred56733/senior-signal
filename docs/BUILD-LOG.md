@@ -4,6 +4,44 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-05 — Audit log written by the database (item 8; item 9 badge fix)
+
+- **Generated:**
+  - Migration `..._1000_audit_triggers.sql` and `tests/db/audit.test.mjs` (17 tests: the 12 known actions plus limits).
+  - Failed-login reporting in `AuthContext`, and new admin Audit Log filters: denied access, failed logins, edit/delete attempts, logins and changes.
+- **Developer review: PENDING** for `..._1000_audit_triggers.sql`, in particular the audit_events refusal triggers and `log_failed_login`.
+- **The 12 known actions**, each with actor (or "system"), time and, for changes, the prior value:
+  1. Login
+  2. Failed login
+  3. Check-in
+  4. Alert created
+  5. Alert started
+  6. Alert resolved
+  7. Note created
+  8. Note visibility changed
+  9. Sharing change
+  10. AI update approved
+  11. Denied access
+  12. Attempt to edit or delete the log
+  
+  Items 9–11 were already written by their RPCs. The others are now triggers, so no code path can skip them.
+- **Privacy:** note bodies and check-in free text are never copied into the log, because admins can read it and a private note must stay private. The log keeps only visibility, type and length. A test checks that a private note's body appears nowhere in the log.
+- **Decision (developer, 2026-12-05): edit and delete attempts are refused AND logged.**
+  - Before, a trigger raised an error. That refused the change but rolled back any log entry too, so attempts left no trace.
+  - Now there are two refusal layers, neither of which raises:
+    - RLS has no UPDATE/DELETE policy, so no row matches.
+    - A row trigger skips every row, even for the service role and the table owner.
+  - A statement trigger logs each attempt with the user and database role. The caller sees "0 rows changed".
+  - To let signed-in users' attempts reach that trigger, `authenticated` was granted UPDATE/DELETE on the table. Anonymous callers still get a permission error.
+  - TRUNCATE still raises; it cannot be skipped and logged.
+  - Two older tests that expected an error now check that nothing changed and the attempt was logged.
+- **Decision (developer, 2026-12-05): failed logins are reported by the app.**
+  - On this plan, Supabase Auth does not tell the database about failed sign-ins, so the login page calls `log_failed_login(email)` on wrong credentials.
+  - **Honest limit:** anyone can call it, so an entry means a failure was *reported*. It returns nothing, so it cannot reveal accounts, and it is capped at 10 per email and 300 in total per 10 minutes.
+  - Successful logins come from Supabase Auth's own `last_sign_in_at` update and cannot be faked from the browser.
+- **Found while testing:** a late check-in on a missed day keeps the status "missed", so a status-only trigger would have missed it. The trigger now also watches `late` and `submitted_at`.
+- **Item 9 (developer decision):** a resident whose help request is resolved now shows "Helped" (green) instead of "Needs Help" all day. The check-in record stays `needs_help` for the history, and "checked in" counts include helped residents.
+
 ## 2026-12-05 — AI family update (items 7, 13)
 
 - **Generated:**

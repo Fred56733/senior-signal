@@ -88,7 +88,12 @@ test('NFR-07 created_by / created_at cannot be rewritten; updated_at moves', asy
 })
 
 test('audit_events is insert-only, even for the database owner', async () => {
-  await rejects(`update audit_events set action = 'x'`, /insert-only/)
-  await rejects(`delete from audit_events`, /insert-only/)
+  // Update and delete are skipped row by row (so the attempt can be logged); truncate still errors.
+  const before = await q(`select id, action from audit_events order by id`)
+  await db.exec(`update audit_events set action = 'x'`)
+  await db.exec(`delete from audit_events`)
+  const after = await q(`select id, action from audit_events where action <> 'audit.tamper_refused' order by id`)
+  assert.deepEqual(after, before)
+  assert.equal((await q(`select count(*)::int n from audit_events where action = 'audit.tamper_refused'`))[0].n, 2)
   await rejects(`truncate audit_events`, /insert-only/)
 })
