@@ -51,8 +51,11 @@ const CATEGORY_LABEL: Record<string, string> = {
   diagnosis: 'a diagnosis', medication_advice: 'medicine or dose advice', treatment_recommendation: 'treatment advice',
   capacity_judgment: 'a judgment about capacity', alarming_language: 'alarming words', organization_term: 'a blocked term',
 }
-const heldLabel = (cats?: string[]) =>
-  `Held back: ${(cats ?? []).map(c => CATEGORY_LABEL[c] ?? c).join(' and ') || 'failed the content check'}`
+const heldLabel = (cats?: string[]) => {
+  const parts = (cats ?? []).map(c => CATEGORY_LABEL[c] ?? c)
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0]
+  return `Held back: ${list ?? 'failed the content check'}`
+}
 
 const words = (s?: string) => (s ?? '').replace(/_/g, ' ')
 function recordLabel(r: InputRecord | undefined) {
@@ -118,7 +121,7 @@ export default function Insights() {
       ? `Family update for ${f.name} is ready for your review.`
       : `The AI could not write it. Please write ${f.name}'s update by hand.`,
       data.status === 'pending_review' ? 'success' : 'info')
-    navigate(`/caretaker/patients/${r.patient_id}?tab=updates`)
+    openRecord(r.patient_id, 'updates')
   }
 
   const review = async (s: Summary, patientId: string, action: 'confirm' | 'flag', why?: string) => {
@@ -132,6 +135,9 @@ export default function Insights() {
   }
 
   const name = (id: string | null) => getUser(id ?? undefined)?.full_name ?? 'you'
+  // Only the record id goes in the URL (NFR-02).
+  const openRecord = (patientId: string, tab?: string) =>
+    navigate(`/caretaker/patients/${patientId}${tab ? `?tab=${tab}` : ''}`)
 
   return (
     <div className="space-y-6">
@@ -281,7 +287,7 @@ export default function Insights() {
                     </section>
 
                     <div className="flex gap-2 text-xs">
-                      <button className="text-brand-600 hover:underline" onClick={() => navigate(`/caretaker/patients/${r.patient_id}`)}>
+                      <button className="text-brand-600 hover:underline" onClick={() => openRecord(r.patient_id)}>
                         Open {r.first_name}'s record
                       </button>
                     </div>

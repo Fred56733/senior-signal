@@ -33,7 +33,15 @@ brief requires the developer to review line by line.
 - **Verified:**
   - `npm test`: S1–S8 pass, 223/223 checks.
   - `npm run build` and `tsc` pass. The Edge Function type-checks against supabase-js; the Anthropic SDK isn't installed locally, so the unchanged adapter is not checked.
-  - **Not yet:** pushed or deployed to the hosted project, or seen in a browser. The deployed `family-update` function still runs the old flow, and needs the old `start_family_update`, until `ai-draft` is deployed with this migration.
+- **Live on the hosted project (2026-12-06, owner approved):**
+  - Migration 1200 pushed, `ai-draft` deployed, the old `family-update` function deleted. `care-summary` was never deployed. Still on the stub AI.
+  - **Browser check, 18/18 PASS, 0 console errors:**
+    - **Maria:** plain records shown before any AI, without her private note. Briefing written. A medicine-advice line shows only "Held back: …", with no "Metformin" on the page and the rest shown. "Family update for Laura" creates a draft in Helen's Family Updates tab, and a second one is refused while it waits.
+    - **Nina:** no notes or appointments in her records. Her own briefing (10 records against Maria's 17). No family buttons.
+    - **Alex:** the Overview card is shown and opens the page.
+  - **Direct API, as Maria with the public key:** `select` of briefing rows returns 0 rows; `set_ai_draft_input` is refused (`42501`).
+  - **Hosted checks:** `check:security` (all pass), `smoke:remote` 26/26, `check:a11y` all pass.
+    - `check:security` first failed "only ids in paths", because Insights navigated with `${r.patient_id}`. Fixed in the page (an `openRecord(patientId)` helper), not in the check.
 
 ## 2026-12-05 — AI Care Insights for staff (scope change, not a brief item)
 
