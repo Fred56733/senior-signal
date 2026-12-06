@@ -1,0 +1,33 @@
+# npm test
+# Acceptance scenarios S1–S8 and every supporting database test, offline (in-process Postgres, fixed clock, stub AI).
+# Run 2026-12-06T18:00:23Z against commit 9c33ef8, Node v25.9.0. Exit code 0.
+# No key-like strings in the output.
+
+
+> senior-signal@0.1.0 test
+> node --test --test-reporter=./tests/report.mjs 'tests/scenarios/*.test.mjs' 'tests/db/*.test.mjs'
+
+
+Senior Signal — acceptance scenarios (design §8.4)
+  PASS     S1  Robert checks in (mood, medication); caretaker and daughter see it  (3/3 checks)
+  PASS     S2  Frank asks for help: urgent alert, 911 guidance, note to resolve, POA, 15-min escalation  (6/6 checks)
+  PASS     S3  Helen misses 9:00: marked missed by 9:35, caretaker alert, daughter sees it  (4/4 checks)
+  PASS     S4  Skipped lunch, outing, refused medication: recorded once, nurse alert, daughter sees all  (3/3 checks)
+  PASS     S5  Helen's son invited: nothing before approval, then check-ins only  (4/4 checks)
+  PASS     S6  Robert removes Susan's appointments: gone at once, logged with Robert as actor  (3/3 checks)
+  PASS     S7  AI update: private memory note never sent; nothing visible before approval  (4/4 checks)
+  PASS     S8  AI medication advice blocked every time; rewrite required; counted as a rejection  (5/5 checks)
+  —        S9  Weekend handover (FR-09) — deferred by the changes brief
+
+Supporting tests (per file)
+  PASS     admin.test.mjs           1/1
+  PASS     ai_update.test.mjs       30/30
+  PASS     audit.test.mjs           17/17
+  PASS     care_insights.test.mjs   34/34
+  PASS     core_loop.test.mjs       19/19
+  PASS     rls.test.mjs             36/36
+  PASS     schema.test.mjs          13/13
+  PASS     sharing.test.mjs         27/27
+  PASS     sweep.test.mjs           17/17
+
+All 226 checks passed.

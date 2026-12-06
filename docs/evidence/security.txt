@@ -1,0 +1,57 @@
+# npm run check:security
+# Transport, keys in the build and the repo, URLs, what the public key can do, sign-up off, idle timeout. Against the hosted project.
+# Run 2026-12-06T18:00:23Z against commit 9c33ef8, Node v25.9.0. Exit code 0.
+# No key-like strings in the output.
+
+
+> senior-signal@0.1.0 check:security
+> vite build --logLevel warn && node --env-file=.env.local scripts/security-check.mjs
+
+
+── Transport (NFR-02: TLS 1.2+ in transit)
+PASS  API address uses https
+PASS  default connection negotiates TLS 1.2 or newer  (TLSv1.3)
+PASS  TLS 1.2 is accepted  (TLSv1.2)
+PASS  TLS 1.1 is refused by the server  (ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION)
+PASS  plain http is redirected to https, never served  (301)
+
+── Keys (brief: only the public anon key ships; service-role and LLM keys stay server-side)
+PASS  built app contains the anon key
+PASS  built app contains no other key (no service_role JWT)  (anon)
+PASS  built app contains no LLM key
+PASS  built app does not reference the service-role variable
+PASS  no .env file with real values is committed  (.env.example)
+PASS  no service_role JWT anywhere in the repository
+PASS  no LLM key anywhere in the repository
+
+── URLs (NFR-02: no patient identifiers or health data in URLs)
+PASS  route parameters are opaque record ids only  (token, id, id)
+PASS  links and navigation put only ids in paths
+PASS  no query strings carry names, contact details or health data
+
+── Server (what the public anon key can and cannot do)
+PASS  not signed in: no rows from patients  (0 rows)
+PASS  not signed in: no rows from notes  (0 rows)
+PASS  not signed in: no rows from care_info  (0 rows)
+PASS  not signed in: no rows from profiles  (0 rows)
+PASS  not signed in: no rows from audit_events  (0 rows)
+PASS  not signed in: no rows from ai_drafts  (0 rows)
+PASS  not signed in: patient record refused  (42501)
+PASS  not signed in: deleting audit entries is refused  (42501)
+PASS  public sign-up is turned off (accounts are created by admins)  (signup_disabled)
+
+── Sessions (NFR-02)
+PASS  staff sessions end after 30 minutes idle
+INFO  Admin MFA is NOT implemented in this prototype (shown as such in Settings; see docs/SECURITY.md).
+
+All security checks passed.
+
+--- warnings and errors (stderr) ---
+Browserslist: browsers data (caniuse-lite) is 6 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

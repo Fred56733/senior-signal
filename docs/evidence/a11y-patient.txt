@@ -1,0 +1,91 @@
+# npm run check:a11y
+# Patient portal at 360 px: axe WCAG 2.1 AA, 18 px text, 60 px targets, contrast, reading level, calm wording.
+# Run 2026-12-06T18:00:23Z against commit 9c33ef8, Node v25.9.0. Exit code 0.
+# No key-like strings in the output.
+
+
+> senior-signal@0.1.0 check:a11y
+> node --env-file=.env.local scripts/a11y-check.mjs
+
+
+── /patient (360 px wide, signed in as helen)
+PASS  axe: no WCAG 2.1 A/AA violations (other than contrast)
+PASS  contrast at least 4.5:1 (axe color-contrast)
+PASS  contrast at least 4.5:1 on gradient backgrounds (every colour stop)
+PASS  all text at least 18 px  (0 too small)
+PASS  tap targets at least 60×60 px  (0 of 10 too small)
+PASS  fits 360 px (no sideways scrolling)  (360 px)
+PASS  reading level grade 8 or below (sentences on the screen)  (grade 2.5, 32 words of sentences)
+PASS  calm wording (no alarming words)
+
+── /patient/reminders (360 px wide, signed in as helen)
+PASS  axe: no WCAG 2.1 A/AA violations (other than contrast)
+PASS  contrast at least 4.5:1 (axe color-contrast)
+PASS  contrast at least 4.5:1 on gradient backgrounds (every colour stop)
+PASS  all text at least 18 px  (0 too small)
+PASS  tap targets at least 60×60 px  (0 of 8 too small)
+PASS  fits 360 px (no sideways scrolling)  (360 px)
+PASS  reading level grade 8 or below (sentences on the screen)  (grade 0.5, 5 words of sentences)
+PASS  calm wording (no alarming words)
+
+── /patient/appointments (360 px wide, signed in as helen)
+PASS  axe: no WCAG 2.1 A/AA violations (other than contrast)
+PASS  contrast at least 4.5:1 (axe color-contrast)
+PASS  contrast at least 4.5:1 on gradient backgrounds (every colour stop)
+PASS  all text at least 18 px  (0 too small)
+PASS  tap targets at least 60×60 px  (0 of 7 too small)
+PASS  fits 360 px (no sideways scrolling)  (360 px)
+PASS  reading level grade 8 or below (sentences on the screen)  (grade 0, 0 words of sentences)
+PASS  calm wording (no alarming words)
+
+── /patient/notes (360 px wide, signed in as helen)
+PASS  axe: no WCAG 2.1 A/AA violations (other than contrast)
+PASS  contrast at least 4.5:1 (axe color-contrast)
+PASS  contrast at least 4.5:1 on gradient backgrounds (every colour stop)
+PASS  all text at least 18 px  (0 too small)
+PASS  tap targets at least 60×60 px  (0 of 7 too small)
+PASS  fits 360 px (no sideways scrolling)  (360 px)
+PASS  reading level grade 8 or below (sentences on the screen)  (grade 2.9, 15 words of sentences)
+PASS  calm wording (no alarming words)
+
+── /patient/contact (360 px wide, signed in as helen)
+PASS  axe: no WCAG 2.1 A/AA violations (other than contrast)
+PASS  contrast at least 4.5:1 (axe color-contrast)
+PASS  contrast at least 4.5:1 on gradient backgrounds (every colour stop)
+PASS  all text at least 18 px  (0 too small)
+PASS  tap targets at least 60×60 px  (0 of 11 too small)
+PASS  fits 360 px (no sideways scrolling)  (360 px)
+PASS  reading level grade 8 or below (sentences on the screen)  (grade 5.9, 27 words of sentences)
+PASS  calm wording (no alarming words)
+
+── /patient/sharing (360 px wide, signed in as helen)
+PASS  axe: no WCAG 2.1 A/AA violations (other than contrast)
+PASS  contrast at least 4.5:1 (axe color-contrast)
+PASS  contrast at least 4.5:1 on gradient backgrounds (every colour stop)
+PASS  all text at least 18 px  (0 too small)
+PASS  tap targets at least 60×60 px  (0 of 11 too small)
+PASS  fits 360 px (no sideways scrolling)  (360 px)
+PASS  reading level grade 8 or below (sentences on the screen)  (grade 4.2, 68 words of sentences)
+PASS  calm wording (no alarming words)
+
+── /patient — check-in buttons (360 px wide, signed in as helen)
+PASS  axe: no WCAG 2.1 A/AA violations (other than contrast)
+PASS  contrast at least 4.5:1 (axe color-contrast)
+PASS  contrast at least 4.5:1 on gradient backgrounds (every colour stop)
+PASS  all text at least 18 px  (0 too small)
+PASS  tap targets at least 60×60 px  (0 of 11 too small)
+PASS  fits 360 px (no sideways scrolling)  (360 px)
+PASS  reading level grade 8 or below (sentences on the screen)  (grade 1.9, 22 words of sentences)
+PASS  calm wording (no alarming words)
+
+── /patient — "How are you feeling?" step (360 px wide, signed in as helen)
+PASS  axe: no WCAG 2.1 A/AA violations (other than contrast)
+PASS  contrast at least 4.5:1 (axe color-contrast)
+PASS  contrast at least 4.5:1 on gradient backgrounds (every colour stop)
+PASS  all text at least 18 px  (0 too small)
+PASS  tap targets at least 60×60 px  (0 of 18 too small)
+PASS  fits 360 px (no sideways scrolling)  (360 px)
+PASS  reading level grade 8 or below (sentences on the screen)  (grade 1.7, 35 words of sentences)
+PASS  calm wording (no alarming words)
+
+All accessibility checks passed.

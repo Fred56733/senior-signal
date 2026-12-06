@@ -1,0 +1,39 @@
+# npm run check:a11y:staff
+# Staff, family and admin portals: axe WCAG 2.1 AA on all 28 screens, as each demo role.
+# Run 2026-12-06T18:00:23Z against commit 9c33ef8, Node v25.9.0. Exit code 0.
+# No key-like strings in the output.
+
+
+> senior-signal@0.1.0 check:a11y:staff
+> node --env-file=.env.local scripts/a11y-staff-check.mjs
+
+PASS  laura     /family
+PASS  laura     /family/updates
+PASS  laura     /family/alerts
+PASS  laura     /family/sharing
+PASS  laura     /family/settings
+PASS  caretaker /caretaker
+PASS  caretaker /caretaker/schedule
+PASS  caretaker /caretaker/patients
+PASS  caretaker /caretaker/patients/:helen
+PASS  caretaker /caretaker/patients/:helen?tab=checkins
+PASS  caretaker /caretaker/patients/:helen?tab=updates
+PASS  caretaker /caretaker/patients/:helen?tab=notes
+PASS  caretaker /caretaker/alerts
+PASS  caretaker /caretaker/reminders
+PASS  caretaker /caretaker/appointments
+PASS  caretaker /caretaker/notes
+PASS  caretaker /caretaker/insights
+PASS  caretaker /caretaker/settings
+PASS  nurse     /caretaker
+PASS  nurse     /caretaker/insights
+PASS  admin     /admin
+PASS  admin     /admin/caretakers
+PASS  admin     /admin/patients
+PASS  admin     /admin/audit
+PASS  admin     /admin/users
+PASS  admin     /admin/alerts
+PASS  admin     /admin/settings
+PASS  admin     /caretaker/patients/add
+
+All 28 staff, family and admin screens pass WCAG 2.1 AA (axe).

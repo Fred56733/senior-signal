@@ -1,0 +1,37 @@
+# npm run smoke:remote
+# Role-by-role access on the hosted project: URL, search and API refused alike; denied attempts logged.
+# Run 2026-12-06T18:00:23Z against commit 9c33ef8, Node v25.9.0. Exit code 0.
+# No key-like strings in the output.
+
+
+> senior-signal@0.1.0 smoke:remote
+> node --env-file=.env.local scripts/smoke-remote.mjs
+
+PASS  anon: no patients
+PASS  Dan (unassigned to Helen): sees Robert only
+PASS  Dan: no Helen notes by query
+PASS  Dan: search finds no Helen notes
+PASS  Dan: Helen by URL refused
+PASS  Mark (son, not approved): 0 rows in patients
+PASS  Mark (son, not approved): 0 rows in family_links
+PASS  Mark (son, not approved): 0 rows in check_ins
+PASS  Mark (son, not approved): 0 rows in notes
+PASS  Mark (son, not approved): 0 rows in alerts
+PASS  Mark (son, not approved): 0 rows in care_status_entries
+PASS  Mark: family view refused
+PASS  Laura: family view has only approved categories
+PASS  Laura: only the family_visible note
+PASS  Laura: private memory note never returned
+PASS  Laura: cannot read patients table directly
+PASS  Susan: only check_ins + appointments
+PASS  Susan: notes request refused
+PASS  Maria: 3 assigned residents
+PASS  Maria: 4 Helen notes incl. her own private one
+PASS  Nurse: 3 residents, 0 notes
+PASS  Helen: own record only
+PASS  Helen: 2 notes (patient_visible + family_visible)
+PASS  Gina (POA): Frank's row only, no care info
+PASS  Admin: 3 residents
+PASS  Admin: all three denied attempts from this run are in the audit log
+
+26 passed, 0 failed
