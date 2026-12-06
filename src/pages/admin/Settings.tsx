@@ -55,7 +55,7 @@ export default function AdminSettings() {
   }
 
   return (
-    <div className="px-5 py-6 max-w-2xl mx-auto space-y-5">
+    <div className="page page-narrow space-y-5">
       <div className="flex items-center gap-2">
         <Shield size={18} className="text-brand-600" />
         <h1 className="text-2xl font-bold text-navy">Admin Settings</h1>

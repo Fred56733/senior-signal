@@ -148,7 +148,7 @@ export default function AdminDashboard() {
   ].sort((a, b) => b.time.localeCompare(a.time)).slice(0, 6)
 
   return (
-    <div className="px-5 py-6 max-w-7xl mx-auto space-y-6">
+    <div className="page space-y-6">
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">

@@ -57,7 +57,7 @@ export default function Schedule() {
   const hasAnythingThisWeek = weekDayStrs.some(d => apptsForDay(d).length > 0 || remsForDay(d).length > 0)
 
   return (
-    <div className="px-5 py-6 max-w-6xl mx-auto space-y-5">
+    <div className="page space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>

@@ -34,7 +34,7 @@ export default function UserManagement() {
   const deactivatedCount = managedUsers.filter(u => isDeactivated(u.id)).length
 
   return (
-    <div className="px-5 py-6 max-w-4xl mx-auto space-y-5">
+    <div className="page space-y-5">
       <div>
         <div className="flex items-center gap-2 mb-1">
           <Users size={18} className="text-brand-600" />

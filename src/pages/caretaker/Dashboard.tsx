@@ -160,7 +160,7 @@ export default function CaretakerDashboard() {
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
 
   return (
-    <div className="px-5 py-6 max-w-7xl mx-auto space-y-6">
+    <div className="page space-y-6">
       {/* Header */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>

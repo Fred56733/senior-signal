@@ -146,7 +146,7 @@ export default function AuditLog() {
   )
 
   return (
-    <div className="px-5 py-6 max-w-4xl mx-auto space-y-5">
+    <div className="page space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">

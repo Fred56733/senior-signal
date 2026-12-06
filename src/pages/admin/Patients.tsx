@@ -87,7 +87,7 @@ export default function AdminPatients() {
   }
 
   return (
-    <div className="px-5 py-6 max-w-5xl mx-auto space-y-5">
+    <div className="page space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-navy">All Patients</h1>

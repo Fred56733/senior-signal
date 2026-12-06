@@ -75,7 +75,7 @@ export default function Appointments() {
   }
 
   return (
-    <div className="px-5 py-6 max-w-4xl mx-auto space-y-5">
+    <div className="page space-y-5">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-navy">Appointments</h1>

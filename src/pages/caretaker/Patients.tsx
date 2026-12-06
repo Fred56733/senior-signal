@@ -51,7 +51,7 @@ export default function Patients() {
   }
 
   return (
-    <div className="px-5 py-6 max-w-7xl mx-auto space-y-5">
+    <div className="page space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>

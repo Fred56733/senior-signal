@@ -12,6 +12,15 @@
 }
 
 @layer components {
+  /* One frame for every staff and admin page, so titles and content start in
+     the same place on every tab. Forms and settings keep a readable line length
+     inside it (page-narrow), left-aligned with the rest. */
+  .page {
+    @apply px-5 py-6 max-w-7xl mx-auto w-full;
+  }
+  .page-narrow > * {
+    @apply max-w-3xl;
+  }
   .card {
     @apply bg-white rounded-card shadow-card border border-gray-100 p-5;
   }

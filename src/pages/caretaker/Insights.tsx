@@ -140,7 +140,7 @@ export default function Insights() {
     navigate(`/caretaker/patients/${patientId}${tab ? `?tab=${tab}` : ''}`)
 
   return (
-    <div className="space-y-6">
+    <div className="page space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-navy flex items-center gap-2"><Sparkles size={22} className="text-brand-600" /> AI Care Briefing</h1>
         <p className="text-sm text-slate-500">The last 7 days for the residents you care for: patterns, a short AI briefing, and the records behind them.</p>

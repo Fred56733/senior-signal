@@ -22,7 +22,7 @@ export default function AdminAlerts() {
     })
 
   return (
-    <div className="px-5 py-6 max-w-4xl mx-auto space-y-5">
+    <div className="page space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-navy">All Alerts</h1>
         <p className="text-sm text-slate-500">{alerts.filter(a => a.status === 'new').length} new alert(s) across all patients</p>

@@ -151,7 +151,7 @@ export default function PatientDetail() {
   }
 
   return (
-    <div className="px-5 py-6 max-w-5xl mx-auto space-y-5">
+    <div className="page space-y-5">
       {/* Back + header */}
       <div className="flex items-start gap-3">
         <button onClick={() => navigate('/caretaker/patients')} aria-label="Back to residents" className="mt-0.5 p-1.5 rounded-btn text-slate-500 hover:bg-gray-100">

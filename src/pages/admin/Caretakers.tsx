@@ -27,7 +27,7 @@ export default function AdminCaretakers() {
   }
 
   return (
-    <div className="px-5 py-6 max-w-5xl mx-auto space-y-5">
+    <div className="page space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-navy">Caretaker Management</h1>
         <p className="text-sm text-slate-500">{caretakers.length} active caretaker{caretakers.length !== 1 ? 's' : ''}</p>
