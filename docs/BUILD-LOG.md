@@ -4,6 +4,32 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-05 — AI Care Insights for staff (scope change, not a brief item)
+
+- **Why:** the owner asked for AI insights in Senior Signal. The brief (§13) lists the AI Care Summary and Risk Alerts as "do not build yet", and the rule-based "AI Care Insights (Preview)" panel was removed earlier today for that reason. This is a deliberate scope change, recorded in `command-center/docs/BUILD-LOG.md`.
+- **Owner's choices:** summaries plus pattern flags; caretakers (assigned) and nurses only, plus admins through the same access as patient records; Claude switched on.
+- **Generated:**
+  - `supabase/migrations/20261205001200_care_insights.sql`
+  - `supabase/functions/_shared/care_summary.ts` (prompt, pipeline, stub) and `supabase/functions/care-summary/index.ts`
+  - `src/pages/caretaker/Insights.tsx`, route `/caretaker/insights`, nav item **AI Insights**
+  - `tests/db/care_insights.test.mjs` (22 checks)
+- **Edited:**
+  - `_shared/anthropic_llm.ts`: the Claude call is now a shared `draftStatements()` helper. The family update uses it unchanged (same model, schema, effort and refusal fallback).
+  - `AiDraftsPanel.tsx` now lists `family_update` drafts only, so staff summaries never appear in the family-update review panel.
+  - `private.apply_stop_rule` (copied from 1100) now counts family updates only, so flagging care summaries can never pause or un-pause family updates.
+- **Design:**
+  - **Patterns are not AI.** Six fixed SQL rules over the last 7 days: missed check-ins, help requests, medicine refused or missed, meals skipped, "not great" mood, and on-time check-ins getting later than the week before. Thresholds live in `rule_configs.insight_thresholds`.
+  - **The summary is an AI draft** (`ai_drafts.purpose = 'care_summary'`). It goes through the same source check and content screen as family updates. A failure gets one regeneration with feedback, then `needs_manual`. Text that fails a check is kept for audit but never returned by `get_care_insights`.
+  - **Input:** the last 14 days of check-ins, the care log (fixed values only) and help/medicine alerts, i.e. only records the nurse can already read. No notes of any visibility, no free text, no medicine names, no alert titles, no staff names.
+  - **Never shared:** a constraint stops a care summary from having a recipient, a family link or a publish date. Even `review_family_update` cannot publish one.
+  - **Staff review:** **Looks right** or **Something is wrong** (reason required), both audited. No task is created.
+- **Developer review: PENDING** for `..._1200_care_insights.sql` (input filter, pattern rules, access). Added to `docs/REVIEW.md` as rows 11–13.
+- **Verified:**
+  - `npm test`: 22/22 new checks pass. No new failures (208/213 overall; see the next point).
+  - `npm run build` passes; there is no `sk-ant-` key or service-role reference in the bundle.
+  - **Not verified yet:** the page in a browser and the Edge Function on the hosted project. The migration has not been pushed and the function has not been deployed.
+- **Found, not caused by this change:** 5 checks in `audit`, `core_loop` and S1 fail between 7 pm and midnight New York time. The fixtures use the database's UTC `current_date`, while the app uses the organization's local day (America/New_York). The new suite uses `private.org_today()` and passes at any hour.
+
 ## 2026-12-05 — Reset, run and demo path (item 13)
 
 - **Commands:**

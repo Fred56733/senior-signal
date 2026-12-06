@@ -83,7 +83,7 @@ export function AiDraftsPanel({ patientId }: { patientId: string }) {
 
   const load = useCallback(async () => {
     const [d, l] = await Promise.all([
-      supabase.from('ai_drafts').select('*').eq('patient_id', patientId).order('created_at', { ascending: false }).limit(20),
+      supabase.from('ai_drafts').select('*').eq('patient_id', patientId).eq('purpose', 'family_update').order('created_at', { ascending: false }).limit(20),
       supabase.from('family_links').select('id, family_user_id, relationship, status, categories').eq('patient_id', patientId),
     ])
     setDrafts((d.data ?? []) as Draft[])

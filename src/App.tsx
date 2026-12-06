@@ -28,6 +28,7 @@ import Alerts from './pages/caretaker/Alerts'
 import Reminders from './pages/caretaker/Reminders'
 import Appointments from './pages/caretaker/Appointments'
 import Notes from './pages/caretaker/Notes'
+import Insights from './pages/caretaker/Insights'
 import CaretakerSettings from './pages/caretaker/Settings'
 
 // Patient pages
@@ -113,6 +114,7 @@ function AppRoutes() {
         <Route path="reminders" element={<Reminders />} />
         <Route path="appointments" element={<Appointments />} />
         <Route path="notes" element={<Notes />} />
+        <Route path="insights" element={<Insights />} />
         <Route path="settings" element={<CaretakerSettings />} />
       </Route>
 

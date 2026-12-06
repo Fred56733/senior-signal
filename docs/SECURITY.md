@@ -30,7 +30,7 @@ Run the checks:
 |---|---|---|
 | Anon (public) key | `.env.local`, then built into the app | Yes, by design; RLS decides what it can read |
 | Service-role key | `.env.server.local` (git-ignored), used only by the seed script; Supabase injects it into the Edge Function | **No** |
-| LLM API key (`ANTHROPIC_API_KEY`) | Supabase Edge Function secret only, when `LLM_PROVIDER=anthropic` | **No** |
+| LLM API key (`ANTHROPIC_API_KEY`) | Supabase Edge Function secret only, when `LLM_PROVIDER=anthropic`. Used by `family-update` and `care-summary` | **No** |
 
 **Checked:**
 - The only JWT in the built app has role `anon`.
@@ -44,6 +44,13 @@ Run the checks:
 - Not signed in, the public key reads 0 rows from patients, notes, care info, profiles, the audit log and AI drafts. Opening a patient record and deleting audit entries are refused (`42501`).
 - **Public sign-up is off.** Accounts are created by admins. Checked: `signup_disabled`.
 - The role-by-role results (unassigned caretaker, unapproved family member, nurse, patient, representative) are in `npm run smoke:remote` and `tests/db/rls.test.mjs`.
+
+## AI Care Insights (staff only, added 2026-12-05)
+
+- Read only through logged functions (`get_care_insights`, `get_care_insights_overview`). Out-of-scope requests are refused and logged.
+- Input to the model is limited to check-ins, the care log (fixed values) and help/medicine alerts. No notes, no free text, no medicine names, no staff names (`tests/db/care_insights.test.mjs`).
+- Text that fails the source check or the content screen stays in the database for audit, but `get_care_insights` never returns it. **Limit:** like family drafts, the raw `ai_drafts` row is readable by care staff (admin and assigned caretaker) through the API.
+- A care summary cannot be addressed to or published for anyone (table constraint).
 
 ## URLs (NFR-02: no patient identifiers or health data in URLs)
 

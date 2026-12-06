@@ -95,6 +95,15 @@ Use two browser windows so you can watch one screen change while you act in the 
 - **Out-of-scope access:** Dan (`caretaker2@example.com`) is not assigned to Helen. Opening Helen's record by URL is refused and logged.
 - **Idle timeout:** staff are signed out after 30 minutes without activity.
 
+## AI Care Insights (staff, added 2026-12-05)
+
+Maria (or Nina, the nurse) → **AI Insights**. Residents with patterns are listed first. Open one:
+
+- **Patterns** come from fixed rules, not AI. Each shows how many records it is based on.
+- **Write a summary** asks the AI for a short summary of the last two weeks. Each sentence has **Sources**. Then choose **Looks right** or **Something is wrong**.
+- **Demo options** (stub only): **Summary with medicine advice** shows that blocked text is never displayed; **AI service down** leaves the patterns in place with a short reason.
+- Dan opening an unassigned resident's insights is refused and logged, like the record itself.
+
 ## Afterwards
 
 Run `npm run reset` to put the demo data back. The audit log keeps everything, because it is insert-only.

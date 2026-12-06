@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Users, Bell, Clock, CalendarDays, FileText,
-  Settings, LogOut, Menu, X, Signal, Search, CalendarRange,
+  Settings, LogOut, Menu, X, Signal, Search, CalendarRange, Sparkles,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { useAuth } from '../../context/AuthContext'
@@ -17,6 +17,7 @@ const NAV = [
   { to: '/caretaker/appointments',icon: CalendarDays,    label: 'Appointments' },
   { to: '/caretaker/schedule',    icon: CalendarRange,   label: 'Schedule' },
   { to: '/caretaker/notes',       icon: FileText,        label: 'Notes' },
+  { to: '/caretaker/insights',    icon: Sparkles,        label: 'AI Insights' },
   { to: '/caretaker/settings',    icon: Settings,        label: 'Settings' },
 ]
 
