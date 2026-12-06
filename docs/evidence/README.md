@@ -1,7 +1,7 @@
 # Saved test evidence
 
 Full output of every check, so the results can be read without running anything.
-Run 2026-12-06T18:00:23Z against commit `9c33ef8`, Node v25.9.0.
+Run 2026-12-06T18:12:38Z against commit `11956d3`, Node v25.9.0.
 Regenerate with `npm run evidence`. The hosted checks need `.env.local` and the seeded demo data.
 
 | Result | Command | Last line | Output |
