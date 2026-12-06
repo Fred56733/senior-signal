@@ -26,6 +26,12 @@ brief requires the developer to review line by line.
   - `npm test` 224/224. `check:security` and `check:a11y` pass.
   - **Live browser check, 8/8, with the browser set to Denver time:** old keys removed on start and preferences kept; the Check-Ins tab's missed dates (Dec 3, Dec 6) equal the database's; the dashboard no longer claims check-ins for missed days; sign-out leaves only preferences; the audit log has 0 raw IDs and shows names; 0 console errors.
 - **Developer review: PENDING** for migration 1300 (date filters only). This is `docs/REVIEW.md` row 16.
+- **1300 live (owner's OK, "Push and recheck").** Pushed to hosted, then checked as Maria with the stub AI:
+  - The 7 days are Nov 30 – Dec 6. Helen checked in on 5 of them and missed Dec 3.
+  - The briefing's input, the family update's input and the Check-Ins tab ("5 of 7", browser set to Denver) all show the same 5 days and the same missed day.
+  - The family draft written from the briefing says "Helen checked in on 5 days this week."
+  - A second family draft for Laura was refused while the first waited for review (one at a time, as designed).
+  - Demo data reset afterwards.
 
 ## 2026-12-06 — AI Care Briefing: rework to the owner's spec (one pipeline, caller's RLS)
 
