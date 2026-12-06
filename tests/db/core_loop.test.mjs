@@ -167,3 +167,12 @@ test('signed-out callers cannot use any core-loop function', async () => {
   await asFails(db, null, `select public.submit_check_in('${P.helen}', 'help')`)
   await asFails(db, null, `select public.send_message('${P.helen}', 'x')`)
 })
+
+test('a message title names the resident once when they send it, and both people when family sends it (owner report 2026-12-06)', async () => {
+  const own = await rpc(U.helen, 'send_message', { p_patient_id: P.helen, p_text: 'Please come by.' })
+  const a = await one(`select title, severity, alert_type from alerts where id = $1`, [own.alert_id])
+  assert.equal(a.title, 'Message from Helen Brooks')
+  assert.equal(a.severity, 'normal')
+  const fam = await rpc(U.laura, 'send_message', { p_patient_id: P.helen, p_text: 'How was lunch?' })
+  assert.equal((await one(`select title from alerts where id = $1`, [fam.alert_id])).title, 'Message from Laura Brooks about Helen Brooks')
+})

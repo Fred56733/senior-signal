@@ -250,6 +250,14 @@ export default function PatientHome() {
               Checked in at {new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
             </p>
           </div>
+          {/* Help is always accepted, even after checking in (design I-01/I-02). */}
+          <button
+            onClick={handleNeedHelp}
+            disabled={submitting}
+            className="w-full min-h-[60px] rounded-btn bg-red-700 hover:bg-red-800 text-white text-xl font-bold mt-2"
+          >
+            {submitting ? 'Sending…' : 'I need help'}
+          </button>
         </div>
       )}
 

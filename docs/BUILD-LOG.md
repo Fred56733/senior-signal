@@ -4,6 +4,17 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-06 — Owner's tester notes: Contact, help after check-in, slow loads, page widths
+
+- **Page widths.** Every staff and admin page set its own width (2xl to 7xl), so content jumped sideways between tabs, and the AI Briefing page had no frame at all. They now share one frame (`.page` in `src/index.css`); forms and settings keep a readable width inside it (`.page-narrow`). Measured: every page's frame starts at the same x at 1280 and 1920 px.
+- **"Contact Caregiver" gave no feedback.** Reproduced: a tap before the resident's record has loaded did nothing at all (`if (!patient) return`), so on a slow connection the first tap was lost and a second one sent the message. Now the button says "Getting ready…" until it can send, "Sending…" while sending, then "Your caregiver has been told", or "We could not send your message. Please call Maria instead."
+- **No 911 guidance on Contact & Help.** The design says the help screen always shows 911 guidance, and the patient view keeps 911 and the caretaker's number cached. The page now always shows "If you are badly hurt or very unwell, call 911", **Call 911** and **Call Maria**, which works offline from the cached number.
+- **"Message from Helen Brooks about Helen Brooks".** Migration **1500**: a resident's own message is "Message from Helen Brooks"; a family member's still names both. New test. `docs/REVIEW.md` row 18, PENDING.
+- **"I need help" disappeared after checking in.** The server always accepted help (test since 0400), but the home screen dropped the button once the day's check-in was done. It now stays below "Thanks for checking in!". The tester's premise was off: Robert and Frank have patient logins too (`docs/DEMO.md`), and a reseed resets Helen's day.
+- **A page sat on "Loading…" for about 10 s.** Not reproduced: every staff page was ready in 0.3–0.6 s. Likely cause: the dev server compiles each page on first visit after a restart, and it was restarted twice that hour. One real problem nearby: a resident record opened from a link could briefly say "This record isn't available to you" before the app's data arrived. It now keeps showing "Loading…", and after 12 s says "This is taking longer than usual" with **Try again**.
+- **Nurse sees no notes.** As designed and approved (`docs/REVIEW.md` row 2, 2026-12-05). Left unchanged pending the owner's answer.
+- **Verified live, every data request delayed 2.5 s:** "Getting ready…", then "Sending…", then the confirmation; 911 and Call Maria shown; help after check-in shows "Help is on the way" and Maria gets the urgent alert; the record never shows "not available"; no console errors. `npm test` 226/226; `check:security`, `check:a11y` pass.
+
 ## 2026-12-06 — Owner's follow-up: one way to count check-ins, a livelier demo, full live recheck
 
 1. **"5 days out of 6" next to "5 of 7".** Both counted 5. The briefing divided by the number of check-in records, and today had none yet.

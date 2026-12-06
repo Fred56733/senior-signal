@@ -51,7 +51,7 @@ export default function PatientDetail() {
   const { user } = useAuth()
   const {
     getPatient, getPatientsForUser, checkIns, getRemindersForPatient, getAppointmentsForPatient,
-    getNotesForPatient, addNote, getUser,
+    getNotesForPatient, addNote, getUser, refresh,
   } = useData()
 
   const { toast } = useError()
@@ -66,6 +66,7 @@ export default function PatientDetail() {
   // Opening a record by URL goes through the logged server function, so an
   // out-of-scope attempt is refused AND recorded in the audit log (FR-01).
   const [access, setAccess] = useState<'checking' | 'ok' | 'denied'>('checking')
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!id) return
     let cancelled = false
@@ -76,7 +77,7 @@ export default function PatientDetail() {
     })
     loadLinks(id, () => cancelled)
     return () => { cancelled = true }
-  }, [id])
+  }, [id, attempt])
 
   const loadLinks = (pid: string, isCancelled: () => boolean = () => false) =>
     supabase.from('family_links').select('id, family_user_id, invited_email, relationship, status, categories, created_at')
@@ -112,8 +113,26 @@ export default function PatientDetail() {
   }
 
   const patient = getPatient(id ?? '')
-  if (access === 'checking') {
-    return <div className="px-5 py-10 text-center text-slate-400 text-sm">Loading…</div>
+  // Opened from a link, the record can be allowed before the app's data has
+  // arrived: keep showing "Loading…" then, never "not available" (owner report
+  // 2026-12-06). After 12 s, say so and offer to try again.
+  const waiting = access === 'checking' || (access === 'ok' && !patient)
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!waiting) { setSlow(false); return }
+    const t = window.setTimeout(() => setSlow(true), 12_000)
+    return () => window.clearTimeout(t)
+  }, [waiting, attempt])
+  if (waiting && !slow) {
+    return <div className="page text-center text-slate-500 text-sm py-10">Loading…</div>
+  }
+  if (waiting) {
+    return (
+      <div className="page text-center py-10 space-y-3">
+        <p className="text-slate-600">This is taking longer than usual.</p>
+        <Button onClick={() => { setSlow(false); setAttempt(a => a + 1); refresh() }}>Try again</Button>
+      </div>
+    )
   }
   if (access === 'denied' || !patient) {
     return (
