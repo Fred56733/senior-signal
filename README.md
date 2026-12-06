@@ -74,7 +74,8 @@ the Supabase CLI (`npx supabase`, no install needed).
    pg_cron schedules. Enable the `pg_cron` extension first (Dashboard → Database →
    Extensions) so the sweep is scheduled.
 5. **Auth settings:** `npx supabase config push` applies `supabase/config.jsonc`, which
-   turns public sign-up off (accounts are created by the admin or the seed).
+   turns public sign-up off (accounts are created by the admin or the seed) and sets
+   a 12-character minimum password length.
 6. **AI function:** `npx supabase functions deploy ai-draft`. It uses the stub until
    you set secrets (see Configuration).
 7. **Sample data:** `npm run reset` (below).
@@ -87,7 +88,7 @@ Every variable is listed, with fake values, in [.env.example](.env.example).
 |---|---|---|
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | `.env.local` | The app's connection. The anon key is public by design; RLS decides what it can read. |
 | `SUPABASE_SERVICE_ROLE_KEY` | `.env.server.local` | Only for `npm run reset`. Bypasses RLS; never shipped. |
-| `SEED_DEMO_PASSWORD` | `.env.server.local` (optional) | Password for every demo account. Default `SeniorSignal-demo-2026`. |
+| `SEED_DEMO_PASSWORD` | `.env.server.local` (optional) | Password for every demo account, at least 12 characters. Default `SeniorSignal-demo-2026`. |
 | `A11Y_EMAIL` | optional | Demo account the patient accessibility check signs in as. Default Helen. |
 | `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `LLM_MODEL` | Supabase secrets: `npx supabase secrets set …` | `LLM_PROVIDER=anthropic` plus a key switches the AI from the stub to Claude. |
 
@@ -142,8 +143,6 @@ so you can read them without running anything.
   inactivity timeout is a paid Supabase setting and is off.
 - No field-level encryption beyond Supabase's own encryption at rest. Anyone with the
   service-role key or dashboard access can read everything.
-- The minimum password length comes from Supabase Auth (6 in `config.jsonc`); a
-  real deployment should use at least 12.
 - Nothing outside the database watches the sweep: if the database stops, nothing
   raises the alarm.
 - An already-open family page keeps what it loaded until refreshed after access is

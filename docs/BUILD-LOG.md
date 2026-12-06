@@ -4,6 +4,12 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-06 — Minimum password length 12
+
+- **Why:** the hosted project allowed 6-character passwords, which the README and SECURITY.md listed as a gap.
+- **Change:** `supabase/config.jsonc` `minimum_password_length` 6 → 12, pushed with `supabase config push` (the push changed only this one setting; `config diff` then showed no differences). The change-password form and `changePassword()` now check for 12 instead of 8, so the person is told before anything is sent. `npm run reset` stops early if `SEED_DEMO_PASSWORD` is shorter than 12. The demo password (22 characters) is unchanged.
+- **Verified live:** signed in as the unassigned demo caretaker and asked the hosted Auth to set an 11-character password: refused with `weak_password`, "Password should be at least 12 characters." The gap is removed from the README and SECURITY.md.
+
 ## 2026-12-06 — Tests pass at any hour
 
 - **Problem:** 6 checks (S1, `audit`, `core_loop`, `ai_update`) failed between 7 pm and midnight New York time. The test fixtures and some tests dated records with `current_date`, which is the database's (UTC) date, while the app and the database functions use the facility's date (`private.org_today()`, America/New_York). In those hours the two dates differ, so a check-in made "today" by the test was not today for the facility. The build log's earlier count of 5 missed `ai_update`: that check-in also fell outside the facility's 7-day window, so it never reached the AI input.

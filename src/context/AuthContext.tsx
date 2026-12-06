@@ -158,7 +158,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const changePassword = async (current: string, next: string) => {
     if (!profile) return { ok: false, error: 'Not logged in.' }
-    if (next.length < 8) return { ok: false, error: 'New password must be at least 8 characters.' }
+    if (next.length < 12) return { ok: false, error: 'New password must be at least 12 characters.' }
     // Re-check the current password before allowing a change.
     const check = await supabase.auth.signInWithPassword({ email: profile.email, password: current })
     if (check.error) return { ok: false, error: 'Current password is incorrect.' }

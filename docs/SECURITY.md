@@ -21,7 +21,7 @@ Run the checks:
 ## At rest
 
 - **Database storage:** the database runs on hosted Supabase. Supabase states that customer data is encrypted at rest (AES-256). *Provider statement; this project did not and cannot verify it.*
-- **Passwords:** handled by Supabase Auth and stored only as bcrypt hashes. The app never sees or stores a password.
+- **Passwords:** handled by Supabase Auth and stored only as bcrypt hashes. The app never sees or stores a password. The minimum length is 12 characters, set in `supabase/config.jsonc` and applied to the hosted project with `supabase config push`; Supabase Auth refuses a shorter password, and the app's change-password form says so first.
 - **Not done:** there is no extra application-level encryption of individual fields (for example notes or care info). Anyone with database-owner access, such as the Supabase dashboard or the service-role key, can read everything. That is why that key never leaves the server (below).
 
 ## Keys and secrets
@@ -87,6 +87,5 @@ Run the checks:
 - Admin MFA (above).
 - No field-level encryption (above).
 - The idle timeout is enforced in the browser, not on the server (above).
-- The minimum password length comes from the Supabase Auth settings. The local config says 6, and a production setting should be at least 12.
 - Nothing outside the database watches the sweep. If the database itself stops, nothing raises the alarm (see the build log, item 5).
 - An already-open family page keeps showing what it loaded until refreshed after a revoke. Every new request is refused.

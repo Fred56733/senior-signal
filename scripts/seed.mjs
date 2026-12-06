@@ -18,6 +18,10 @@ if (!url || !serviceKey) {
 // Synthetic demo password shared by all seeded accounts. Not a secret: these
 // accounts hold synthetic data only. Override with SEED_DEMO_PASSWORD.
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? 'SeniorSignal-demo-2026'
+if (DEMO_PASSWORD.length < 12) {
+  console.error('SEED_DEMO_PASSWORD must be at least 12 characters (supabase/config.jsonc, minimum_password_length).')
+  process.exit(1)
+}
 
 const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
 

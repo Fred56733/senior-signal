@@ -43,7 +43,7 @@ export default function Settings() {
   const handleChangePassword = async () => {
     setPwdError('')
     if (!currentPwd) { setPwdError('Please enter your current password.'); return }
-    if (newPwd.length < 8) { setPwdError('New password must be at least 8 characters.'); return }
+    if (newPwd.length < 12) { setPwdError('New password must be at least 12 characters.'); return }
     if (newPwd !== confirmPwd) { setPwdError('New passwords do not match.'); return }
     const result = await changePassword(currentPwd, newPwd)
     if (!result.ok) { setPwdError(result.error ?? 'Password change failed.'); return }
@@ -154,7 +154,7 @@ export default function Settings() {
               type="password"
               value={newPwd}
               onChange={e => setNewPwd(e.target.value)}
-              placeholder="At least 8 characters"
+              placeholder="At least 12 characters"
             />
             <Input
               label="Confirm new password"
