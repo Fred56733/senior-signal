@@ -124,6 +124,7 @@ these accounts.
 | Command | What it checks | Needs |
 |---|---|---|
 | `npm test` | Scenarios S1–S8 and every supporting test (226 checks): RLS for every role, state machines, sweep, sharing, AI input filter and output checks, audit log. Runs the real migrations in an in-process Postgres with a fixed clock and the stub AI. | Nothing (offline) |
+| `npm run test:tz` | The same checks with the database clock at UTC+14 and at UTC−11; at any hour one of the two catches code or a test that uses the database's date instead of the facility's | Nothing (offline) |
 | `npm run check:security` | Transport, keys in the build and the repo, URLs, what the public key can do, sign-up off, idle timeout | `.env.local` |
 | `npm run smoke:remote` | Role-by-role access on your hosted project | seeded project |
 | `npm run check:a11y` | Patient portal at 360 px: WCAG 2.1 AA (axe), 18 px text, 60 px targets, reading level | seeded project |
@@ -151,9 +152,6 @@ so you can read them without running anything.
   queue, analytics and recurring schedules are deferred.
 - The AI uses the deterministic stub unless you configure Claude. The Claude path is
   built and type-checked but has not been run against the live API in this project.
-- Test fixtures use the database's UTC date, so 5 checks fail if `npm test` runs
-  between 7 pm and midnight New York time. The app itself uses the facility's time
-  zone throughout.
 
 ## Documents
 

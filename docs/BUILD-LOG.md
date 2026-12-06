@@ -4,6 +4,13 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-06 — Tests pass at any hour
+
+- **Problem:** 6 checks (S1, `audit`, `core_loop`, `ai_update`) failed between 7 pm and midnight New York time. The test fixtures and some tests dated records with `current_date`, which is the database's (UTC) date, while the app and the database functions use the facility's date (`private.org_today()`, America/New_York). In those hours the two dates differ, so a check-in made "today" by the test was not today for the facility. The build log's earlier count of 5 missed `ai_update`: that check-in also fell outside the facility's 7-day window, so it never reached the AI input.
+- **Fix (tests only):** `tests/db/fixtures.mjs` exports `TODAY` (`private.org_today(ORG)`), and every test uses it. Queries that run as a signed-in role cannot call `private.*`, so they read the date first and pass it in. No migration, function or control changed.
+- **Kept checked:** `tests/db/harness.mjs` takes `TEST_DB_TZ` to run the database clock in another time zone, and `npm run test:tz` runs every check at UTC+14 and UTC−11. UTC+14's date differs from New York's from 5 am to midnight New York time and UTC−11's from midnight to 6 am, so at any hour one of the two runs catches this bug, instead of only in the evening.
+- **Verified:** before the fix, `TEST_DB_TZ=Pacific/Kiritimati npm test` failed 6 of 226; after, all 226 pass at UTC+14, UTC−11 and the default. The limitation is removed from the README.
+
 ## 2026-12-06 — Developer review complete
 
 - `docs/REVIEW.md` now covers every control the brief names, plus three added areas that had not been tabled: the family-update source check, screen and review gate (row 19), the audit log (row 20) and the AI stop rule (row 21).

@@ -22,6 +22,10 @@ export const U = {
 }
 export const ORG = 'b0000000-0000-0000-0000-000000000001'
 export const ORG2 = 'b0000000-0000-0000-0000-000000000002'
+// The facility's date (America/New_York), for SQL the test runs as superuser. Never use
+// current_date: it is the database's date, which differs from the facility's between
+// 7 pm and midnight New York time. npm run test:tz checks this at any hour.
+export const TODAY = `private.org_today('${ORG}')`
 export const P = {
   robert: 'c0000000-0000-0000-0000-000000000001',
   helen:  'c0000000-0000-0000-0000-000000000002',
@@ -86,8 +90,8 @@ insert into public.medications (id, patient_id, name, schedule_label) values
   ('${MED_HELEN}', '${P.helen}', 'Metformin', 'evening');
 
 insert into public.check_ins (patient_id, check_in_date, status, mood, submitted_at) values
-  ('${P.helen}',  current_date, 'completed', 'good', now()),
-  ('${P.robert}', current_date, 'completed', 'okay', now());
+  ('${P.helen}',  ${TODAY}, 'completed', 'good', now()),
+  ('${P.robert}', ${TODAY}, 'completed', 'okay', now());
 
 -- The refused medication below creates Helen's nurse alert + tasks via the R4 trigger.
 insert into public.care_status_entries (patient_id, kind, value, meal_slot, medication_id, created_by) values
@@ -108,7 +112,7 @@ insert into public.appointments (patient_id, title, starts_at) values
   ('${P.robert}', 'Robert cardiology', now() + interval '3 days');
 
 insert into public.reminders (patient_id, title, remind_on, remind_at) values
-  ('${P.helen}', 'Drink water', current_date, '14:00');
+  ('${P.helen}', 'Drink water', ${TODAY}, '14:00');
 
 insert into public.alerts (org_id, patient_id, alert_type, severity, title, owner_role) values
   ('${ORG}', '${P.helen}',  'missed_check_in', 'high', 'Helen missed check-in', 'caretaker'),

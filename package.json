@@ -9,6 +9,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node --test --test-reporter=./tests/report.mjs 'tests/scenarios/*.test.mjs' 'tests/db/*.test.mjs'",
+    "test:tz": "TEST_DB_TZ=Pacific/Kiritimati npm test && TEST_DB_TZ=Pacific/Pago_Pago npm test",
     "test:db": "node --test --test-reporter=spec 'tests/db/*.test.mjs'",
     "db:seed": "node --env-file=.env.local --env-file=.env.server.local scripts/seed.mjs",
     "reset": "npm run db:seed",

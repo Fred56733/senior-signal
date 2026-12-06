@@ -33,6 +33,11 @@ alter default privileges in schema public grant all on functions to anon, authen
 
 export async function freshDb() {
   const db = new PGlite()
+  // TEST_DB_TZ runs the database clock in another time zone. npm run test:tz uses
+  // UTC+14 (its date differs from New York's from 5 am to midnight New York time)
+  // and UTC-11 (differs from midnight to 6 am), so at any hour one of the two runs
+  // fails if code or a test uses current_date instead of private.org_today().
+  if (process.env.TEST_DB_TZ) await db.exec(`set timezone to '${process.env.TEST_DB_TZ.replace(/'/g, '')}'`)
   await db.exec(SUPABASE_STUB)
   for (const f of readdirSync(migrationsDir).filter(f => f.endsWith('.sql')).sort()) {
     await db.exec(readFileSync(join(migrationsDir, f), 'utf8'))

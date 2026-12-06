@@ -2,7 +2,7 @@
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { freshDb } from './harness.mjs'
-import { FIXTURES, U, P, ORG, MED_HELEN } from './fixtures.mjs'
+import { FIXTURES, U, P, ORG, MED_HELEN, TODAY } from './fixtures.mjs'
 
 let db
 before(async () => {
@@ -25,7 +25,7 @@ test('FR-07 represented patient needs a representative and a document reference'
 
 test('CheckIn is unique per patient and date', async () => {
   await rejects(`insert into check_ins (patient_id, check_in_date, status, submitted_at)
-                 values ('${P.helen}', current_date, 'completed', now())`, /check_ins_patient_id_check_in_date_key/)
+                 values ('${P.helen}', ${TODAY}, 'completed', now())`, /check_ins_patient_id_check_in_date_key/)
 })
 
 test('CareStatusEntry value must match its kind (FR-11)', async () => {

@@ -3,7 +3,7 @@
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { freshDb, as, asFails } from './harness.mjs'
-import { FIXTURES, U, P, MED_HELEN } from './fixtures.mjs'
+import { FIXTURES, U, P, MED_HELEN, TODAY } from './fixtures.mjs'
 
 let db
 before(async () => {
@@ -30,7 +30,7 @@ test('a second "ok" the same day returns the existing record', async () => {
   const a = await rpc(U.maria, 'submit_check_in', { p_patient_id: P.frank, p_kind: 'ok' })
   const b = await rpc(U.maria, 'submit_check_in', { p_patient_id: P.frank, p_kind: 'ok', p_mood: 'not_great' })
   assert.equal(a.check_in_id, b.check_in_id)
-  assert.equal((await one(`select count(*)::int n from check_ins where patient_id = $1 and check_in_date = current_date`, [P.frank])).n, 1)
+  assert.equal((await one(`select count(*)::int n from check_ins where patient_id = $1 and check_in_date = ${TODAY}`, [P.frank])).n, 1)
 })
 
 test('patient cannot check in for someone else; denial is logged', async () => {
@@ -64,7 +64,7 @@ test('the assigned caretaker sees the help alert; the unassigned one does not', 
 })
 
 test('late check-in after "missed" keeps missed and sets late = true', async () => {
-  await db.exec(`update check_ins set status = 'missed', submitted_at = null, mood = null where patient_id = '${P.robert}' and check_in_date = current_date`)
+  await db.exec(`update check_ins set status = 'missed', submitted_at = null, mood = null where patient_id = '${P.robert}' and check_in_date = ${TODAY}`)
   const r = await rpc(U.robert, 'submit_check_in', { p_patient_id: P.robert, p_kind: 'ok', p_mood: 'good' })
   assert.equal(r.status, 'missed')
   assert.equal(r.late, true)

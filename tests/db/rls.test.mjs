@@ -3,7 +3,7 @@
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { freshDb, as, asFails } from './harness.mjs'
-import { FIXTURES, U, P, ORG } from './fixtures.mjs'
+import { FIXTURES, U, P, ORG, TODAY } from './fixtures.mjs'
 
 let db
 before(async () => {
@@ -290,7 +290,8 @@ test('family links, alerts, tasks, drafts, check-ins: no direct client writes', 
   assert.equal(await count(U.helen, 'family_links', `family_user_id = '${U.mark}' and status = 'invited'`), 1)
   await asFails(db, U.mark, `insert into public.family_links (patient_id, family_user_id, status) values ('${P.helen}', '${U.mark}', 'invited')`)
   assert.equal((await as(db, U.maria, `update public.alerts set status = 'in_progress' returning id`)).length, 0)
-  await asFails(db, U.helen, `insert into public.check_ins (patient_id, check_in_date, status, submitted_at) values ('${P.helen}', current_date + 1, 'completed', now())`)
+  const tomorrow = (await db.query(`select (${TODAY} + 1)::text d`)).rows[0].d
+  await asFails(db, U.helen, `insert into public.check_ins (patient_id, check_in_date, status, submitted_at) values ('${P.helen}', '${tomorrow}', 'completed', now())`)
   await asFails(db, U.maria, `insert into public.ai_drafts (patient_id, purpose) values ('${P.helen}', 'care_summary')`)
 })
 

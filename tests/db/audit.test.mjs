@@ -5,7 +5,7 @@
 import { test, describe, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { freshDb, as } from './harness.mjs'
-import { FIXTURES, U, P, ORG } from './fixtures.mjs'
+import { FIXTURES, U, P, ORG, TODAY } from './fixtures.mjs'
 import { runFamilyUpdate, stubLlm } from '../../supabase/functions/_shared/family_update.ts'
 
 const rpc = async (db, user, fn, args = {}) => {
@@ -58,23 +58,23 @@ describe('12 known actions are logged with actor, time and prior value', () => {
 
   test('3. check-in (status set, with the prior status on a change)', async () => {
     // Helen's first check-in of the day (the fixture one is removed first).
-    await db.exec(`delete from check_ins where patient_id = '${P.helen}' and check_in_date = current_date`)
+    await db.exec(`delete from check_ins where patient_id = '${P.helen}' and check_in_date = ${TODAY}`)
     await rpc(db, U.helen, 'submit_check_in', { p_patient_id: P.helen, p_kind: 'ok' })
     const [h] = await events(db, 'check_in.recorded', `and patient_id = $2 and actor_id = $3`, [P.helen, U.helen])
     assert.deepEqual([h.prior_value, h.new_value.status, h.new_value.submitted_by_role], [null, 'completed', 'patient'])
     // A placeholder day the caretaker fills in: the prior status is kept.
-    await db.exec(`delete from check_ins where patient_id = '${P.frank}' and check_in_date = current_date;
-                   insert into check_ins (patient_id, check_in_date) values ('${P.frank}', current_date)`)
+    await db.exec(`delete from check_ins where patient_id = '${P.frank}' and check_in_date = ${TODAY};
+                   insert into check_ins (patient_id, check_in_date) values ('${P.frank}', ${TODAY})`)
     await rpc(db, U.maria, 'submit_check_in', { p_patient_id: P.frank, p_kind: 'ok' })
     const [f] = await events(db, 'check_in.recorded', `and patient_id = $2 and actor_id = $3`, [P.frank, U.maria])
     assert.deepEqual([f.prior_value, f.new_value.status], [{ status: 'pending', late: false }, 'completed'])
   })
 
   test('3b. a late check-in on a missed day is logged (status stays missed)', async () => {
-    await db.exec(`update check_ins set status = 'missed', submitted_at = null where patient_id = '${P.robert}' and check_in_date = current_date;
+    await db.exec(`update check_ins set status = 'missed', submitted_at = null where patient_id = '${P.robert}' and check_in_date = ${TODAY};
                    insert into check_ins (patient_id, check_in_date, status)
-                   select '${P.robert}', current_date, 'missed' where not exists
-                     (select 1 from check_ins where patient_id = '${P.robert}' and check_in_date = current_date)`)
+                   select '${P.robert}', ${TODAY}, 'missed' where not exists
+                     (select 1 from check_ins where patient_id = '${P.robert}' and check_in_date = ${TODAY})`)
     await rpc(db, U.robert, 'submit_check_in', { p_patient_id: P.robert, p_kind: 'ok' })
     const e = (await events(db, 'check_in.recorded', `and patient_id = $2 and actor_id = $3`, [P.robert, U.robert])).at(-1)
     assert.deepEqual([e.prior_value, e.new_value.status, e.new_value.late], [{ status: 'missed', late: false }, 'missed', true])

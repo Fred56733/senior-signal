@@ -8,7 +8,7 @@
 import { describe, test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { freshDb, as } from '../db/harness.mjs'
-import { FIXTURES, U, P, MED_HELEN } from '../db/fixtures.mjs'
+import { FIXTURES, U, P, MED_HELEN, TODAY } from '../db/fixtures.mjs'
 import { runFamilyUpdate, stubLlm, stubStatements } from '../../supabase/functions/_shared/family_update.ts'
 
 const FRANK_USER = 'a0000000-0000-0000-0000-0000000000f1'
@@ -67,7 +67,8 @@ describe('S1 — Robert taps "I\'m okay", mood Good, took medication', () => {
     assert.ok(c.submitted_at)
   })
   test('caretaker dashboard data shows him checked in today', async () => {
-    const rows = await as(db, U.maria, `select status from check_ins where patient_id = $1 and check_in_date = current_date`, [P.robert])
+    const { d } = await one(db, `select ${TODAY}::text d`)
+    const rows = await as(db, U.maria, `select status from check_ins where patient_id = $1 and check_in_date = $2`, [P.robert, d])
     assert.deepEqual(rows, [{ status: 'completed' }])
   })
   test("Susan's portal shows he checked in today, with the time", async () => {
