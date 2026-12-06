@@ -5,10 +5,19 @@ node_modules
 dist
 dist-ssr
 
-# Environment variables
-.env
-.env.local
-.env.*.local
+# Environment variables: every .env file except the fake-valued example
+.env*
+!.env.example
+
+# Test and tool output (saved evidence lives in docs/evidence/ instead)
+coverage
+test-results
+playwright-report
+*.log
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
 
 # OS
 .DS_Store
