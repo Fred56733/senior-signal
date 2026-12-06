@@ -14,7 +14,7 @@ brief requires the developer to review line by line.
 - **Secrets scan of every blob in every commit** (JWTs decoded by role, Supabase secret and publishable keys, access tokens, `sk-ant-` and other LLM keys, Postgres URLs with passwords, private-key blocks, env file paths): **nothing found**, and the only env file ever committed is `.env.example`. Nothing to rotate.
 - `.gitignore` now ignores every `.env*` except `.env.example`, plus test output and Supabase CLI state. `.env.example` lists every variable the code reads, with fake values, including the Edge Function secrets and `A11Y_EMAIL`.
 - Setup is reproducible from the repo: 15 migrations, `supabase/config.jsonc` (sign-up off), the seed and reset scripts, and the Edge Function code are all committed. The README gives the steps.
-- No mock leftovers: `mockData.ts` was removed in b39397a, no mock or dummy code remains, and no source file is unused.
+- No mock leftovers: `mockData.ts` was removed in 93307ea, no mock or dummy code remains, and no source file is unused.
 - New `npm run check:a11y:staff` (axe on all 28 staff, family and admin screens). It found one more failure with live data: a red timestamp. Light coloured text shades (red, green, amber, blue, purple, brand at 400/500) are now mapped to AA-passing shades, as text only.
 - README rewritten (purpose, architecture, setup, configuration, run, sample data, tests, limitations including no MFA). MIT `LICENSE` (owner's choice), `CONTRIBUTING.md`, `engines.node >= 22.18`.
 - `npm run evidence` saves the full output of every check to `docs/evidence/`, with commit, date, Node version, exit code and a redaction scan. Saved run: 226/226 tests, security, access smoke test 26/26, patient-portal accessibility and 28/28 staff screens, all PASS.
@@ -68,7 +68,7 @@ brief requires the developer to review line by line.
    - **The tab's "Total check-ins" counted all loaded history.** It now reads "N of 7 · Days checked in (last 7)", the same window and wording as the AI.
 2. **The caretaker dashboard contradicted itself.** "Recent Activity" sorted check-ins by `created_at` and said "checked in" for any non-pending row. Seeded history and the sweep's missed rows were created recently, so a missed or old day looked like "checked in 2h ago".
    - Fixed: `CheckIn.submitted_at` is now mapped. Activity and "last check-in" use it (`checkedInAt`, `newestCheckInFirst`), and activity lists only real check-ins. The same fix was made on the admin Overview, both Patients pages, and the family Overview and Updates.
-3. **Old mock data in the browser.** `src/data/mockData.ts` was already gone (commit b39397a), but browsers that ran the old version still held `ss_patients`, `ss_notes`, `ss_passwords` and other keys.
+3. **Old mock data in the browser.** `src/data/mockData.ts` was already gone (commit 93307ea), but browsers that ran the old version still held `ss_patients`, `ss_notes`, `ss_passwords` and other keys.
    - New `src/lib/storageHygiene.ts`. On every start it removes every `ss_` key the current app doesn't use. On sign-out, including the idle timeout, it also removes the app's own keys (`ss_last_activity`, `ss_help_contact`, `ss_error_log`), keeping only notification preferences.
 4. **The audit log was hard to read.** The page now loads names (profiles and residents) with the entries, so it never shows an ID while the rest of the app loads.
    - Each entry gets a plain heading, with the action code kept small, and readable "field: before → after" lines.

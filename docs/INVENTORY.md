@@ -1,6 +1,6 @@
 # Senior Signal — Inventory (Work item 0)
 
-Date: 2026-12-05. Source: read of `src/` at commit 8cf0adb plus uncommitted working-tree changes.
+Date: 2026-12-05. Source: read of `src/` at commit 0c97a75 plus uncommitted working-tree changes.
 
 ## How data flows today
 
