@@ -201,7 +201,9 @@ export default function FamilyDashboard() {
                         <TrendingUp size={15} className="text-brand-500" />
                         <h3 className="font-semibold text-navy">7-Day Check-In</h3>
                       </div>
-                      <span className="text-sm font-bold text-brand-600">{checkedCount}/7</span>
+                      <span className="text-sm font-bold text-brand-600">
+                        {checkedCount}/7{ciByDate[today] && ['completed', 'needs_help'].includes(ciByDate[today].status) ? '' : ' so far'}
+                      </span>
                     </div>
                     <div className="flex gap-1.5">
                       {last7.map(date => {

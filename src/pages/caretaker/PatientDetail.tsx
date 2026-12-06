@@ -154,7 +154,7 @@ export default function PatientDetail() {
     <div className="px-5 py-6 max-w-5xl mx-auto space-y-5">
       {/* Back + header */}
       <div className="flex items-start gap-3">
-        <button onClick={() => navigate('/caretaker/patients')} className="mt-0.5 p-1.5 rounded-btn text-slate-500 hover:bg-gray-100">
+        <button onClick={() => navigate('/caretaker/patients')} aria-label="Back to residents" className="mt-0.5 p-1.5 rounded-btn text-slate-500 hover:bg-gray-100">
           <ChevronLeft size={20} />
         </button>
         <div className="flex-1">
@@ -280,6 +280,8 @@ export default function PatientDetail() {
           const last7 = new Set(lastDays(7))
           const completedCount = patientCheckIns.filter(c => last7.has(c.check_in_date)
             && (c.status === 'completed' || c.status === 'needs_help')).length
+          const todayCheckedIn = patientCheckIns.some(c => c.check_in_date === localDate()
+            && (c.status === 'completed' || c.status === 'needs_help'))
           const moodCounts = { good: 0, okay: 0, not_great: 0 }
           patientCheckIns.forEach(c => { if (c.mood && c.mood in moodCounts) moodCounts[c.mood as keyof typeof moodCounts]++ })
           const medTaken = patientCheckIns.filter(c => c.took_medication === true).length
@@ -326,7 +328,7 @@ export default function PatientDetail() {
               <div className="grid grid-cols-3 gap-3">
                 <div className="card text-center py-3">
                   <p className="text-2xl font-bold text-navy">{completedCount} of 7</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Days checked in (last 7)</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Days checked in (last 7{todayCheckedIn ? '' : ', so far'})</p>
                 </div>
                 <div className="card text-center py-3">
                   <p className="text-2xl font-bold text-green-600">

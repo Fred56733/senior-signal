@@ -141,7 +141,7 @@ describe('AI Care Briefing — input read under the caller\'s RLS', () => {
     assert.equal(d.purpose, 'care_summary')
     assert.equal(d.checks.source_ok, true)
     assert.equal(d.checks.held_back, 0)
-    assert.equal(d.prompt_version, 'care-briefing-v1')
+    assert.equal(d.prompt_version, 'care-briefing-v2')
     assert.equal(d.recipient_id, null)
     assert.equal(d.published_at, null)
   })
@@ -427,5 +427,22 @@ describe('One 7-day window everywhere (2026-12-06)', () => {
     assert.ok(b.includes(first))
     const fp = (await payloadOf(db, fam.draft_id)).input_payload
     assert.equal(fp.period_from, first)
+  })
+
+  test('both drafts count check-in days out of 7, with "so far" while today is not in (owner report 2026-12-06)', async () => {
+    // Owner saw "5 days out of 6" in the briefing next to "5 of 7" on the Check-Ins tab.
+    const { checkInDaysSentence } = await import('../../supabase/functions/_shared/ai_draft.ts')
+    const ci = (date, status) => ({ id: date, type: 'check_in', date, status })
+    const six = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05'].map(d => ci(d, 'completed'))
+      .concat(ci('2026-12-03', 'missed'))
+    assert.equal(checkInDaysSentence('Helen', six, '2026-12-06'), 'Helen checked in on 5 of the last 7 days so far.')
+    assert.equal(checkInDaysSentence('Helen', [...six, ci('2026-12-06', 'needs_help')], '2026-12-06'), 'Helen checked in on 6 of the last 7 days.')
+    assert.equal(checkInDaysSentence('Helen', [...six, ci('2026-12-06', 'pending')], '2026-12-06'), 'Helen checked in on 5 of the last 7 days so far.')
+    const db = await setup()
+    await db.exec(`update family_links set categories = categories || '{ai_updates}' where family_user_id = '${U.laura}'`)
+    const briefing = await runCareSummary(P.helen, storeFor(db, U.maria), careStubLlm('normal'))
+    const text = (await one(db, `select text from ai_drafts where id = $1`, [briefing.draft_id])).text ?? ''
+    assert.match(text, /of the last 7 days/, text)
+    assert.doesNotMatch(text, /out of \d/, text)
   })
 })

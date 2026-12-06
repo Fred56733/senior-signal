@@ -174,11 +174,12 @@ async function main() {
   const markLink = links.find(l => l.family_user_id === U.mark).id
 
   // Check-ins for the previous 6 days. Today is left open so the patient can check in.
-  // Helen missed one day 3 days ago (history for the missed-check-in view).
+  // Helen missed 3 and 5 days ago. Two misses in the week trip the briefing's
+  // missed-check-in pattern (rule_configs threshold 2), so the demo shows it.
   const checkIns = []
   for (let d = 1; d <= 6; d++) {
     for (const [pid, who] of [[P.robert, U.robert], [P.helen, U.helen]]) {
-      const missed = pid === P.helen && d === 3
+      const missed = pid === P.helen && (d === 3 || d === 5)
       checkIns.push({
         patient_id: pid, check_in_date: dayInTz(-d),
         status: missed ? 'missed' : 'completed',
@@ -249,7 +250,7 @@ async function main() {
   must('rule_configs')(await db.from('rule_configs').upsert({
     id: '5e000000-0000-4000-8000-0000000000c1', org_id: ORG, version: 1, is_active: true,
     grace_minutes: 30, escalation_minutes: 15, handover_ack_hours: 2, heartbeat_stale_minutes: 10,
-    prompt_version: 'family-update-v1', drafting_enabled: true, rejection_rate_threshold: 0.2,
+    prompt_version: 'family-update-v2', drafting_enabled: true, rejection_rate_threshold: 0.2,
     prohibited_terms: [
       'diagnos', 'dementia', 'alzheimer', 'dosage', 'dose', 'mg', 'increase her', 'decrease her',
       'stop taking', 'start taking', 'should take', 'treatment', 'therapy', 'prescribe',

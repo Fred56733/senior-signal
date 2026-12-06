@@ -9,7 +9,7 @@
 // (ai_draft_input), checks every statement against it and holds back any
 // sentence that fails the content screen (record_care_summary_output).
 
-import { runDraft, type DraftSteps, type InputRecord, type RunResult, type StartResult, type Statement } from './ai_draft.ts'
+import { runDraft, checkInDaysSentence, CHECK_IN_COUNT_RULE, type DraftSteps, type InputRecord, type RunResult, type StartResult, type Statement } from './ai_draft.ts'
 
 export interface CareFlag { code: string; label: string; source_ids: string[] }
 export interface CareInput {
@@ -33,7 +33,7 @@ export interface CareStore extends DraftSteps<CareInput> {
   start(patientId: string): Promise<StartResult>
 }
 
-export const CARE_PROMPT_VERSION = 'care-briefing-v1'
+export const CARE_PROMPT_VERSION = 'care-briefing-v2'
 
 export const CARE_SYSTEM_PROMPT = `You write a short briefing about the last 7 days for a member of the care staff of an assisted living home.
 Staff use it to see quickly how a resident has been. It is a summary of records, not advice.
@@ -45,6 +45,8 @@ Do not state anything that is not in the records. If there is little to say, say
 
 You are also given "flags". A fixed rule found each one, and each lists its own record ids.
 Mention every flag in plain words and cite its record ids. Do not add patterns of your own, and do not guess at causes.
+
+${CHECK_IN_COUNT_RULE}
 
 Write in plain, calm language with short sentences and common words.
 Use the resident's first name. Do not name staff members.
@@ -106,8 +108,7 @@ export function careStubStatements(input: CareInput): Statement[] {
     if (f.source_ids.length) out.push({ text: `${f.label}.`, source_ids: f.source_ids })
   }
   const checkIns = by('check_in')
-  const done = checkIns.filter(c => c.status === 'completed' || c.status === 'needs_help')
-  if (checkIns.length) out.push({ text: `${name} checked in on ${plural(done.length, 'day', 'days')} out of ${checkIns.length}.`, source_ids: checkIns.map(c => c.id) })
+  if (checkIns.length) out.push({ text: checkInDaysSentence(name, checkIns, input.period_to), source_ids: checkIns.map(c => c.id) })
   const meals = by('meal')
   const ate = meals.filter(m => m.value === 'eaten' || m.value === 'partly')
   if (meals.length) out.push({ text: `Staff noted ${plural(meals.length, 'meal', 'meals')}. ${name} ate ${ate.length} of them.`, source_ids: meals.map(m => m.id) })

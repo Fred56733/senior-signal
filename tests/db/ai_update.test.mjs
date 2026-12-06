@@ -53,7 +53,7 @@ describe('S7 — input filter and approval gate', () => {
     assert.equal(d.checks.source_ok, true)
     assert.equal(d.checks.passes, true, JSON.stringify(d.checks))
     assert.equal(d.model_version, 'stub:normal')
-    assert.equal(d.prompt_version, 'family-update-v1')
+    assert.equal(d.prompt_version, 'family-update-v2')
     assert.equal(d.attempt_count, 1)
   })
 

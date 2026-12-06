@@ -33,6 +33,22 @@ export interface DraftSteps<I extends DraftInput> {
   fail(draftId: string, reason: string): Promise<unknown>
 }
 
+/**
+ * The one way drafts state check-ins: days out of the 7-day window, never out of
+ * the number of records, and "so far" while today's check-in is not in. The same
+ * wording as the Check-Ins tab ("5 of 7") and the family tile ("5/7").
+ */
+export function checkInDaysSentence(name: string, checkIns: InputRecord[], today: string): string {
+  const done = (c: InputRecord) => c.status === 'completed' || c.status === 'needs_help'
+  const days = new Set(checkIns.filter(done).map(c => c.date)).size
+  const soFar = checkIns.some(c => c.date === today && done(c)) ? '' : ' so far'
+  return `${name} checked in on ${days} of the last 7 days${soFar}.`
+}
+
+export const CHECK_IN_COUNT_RULE = `If you mention check-ins, count days out of the 7 days in the period, never out of the number of records.
+If there is no completed check-in on the last day of the period (today), add "so far".
+For example: "Helen checked in on 5 of the last 7 days so far."`
+
 export interface RunResult { draft_id?: string; status: string; error?: string; detail?: string; attempts?: number }
 
 export function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {

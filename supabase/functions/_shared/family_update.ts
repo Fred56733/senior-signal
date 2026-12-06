@@ -6,7 +6,7 @@
 // filters the input under the caller's RLS, runs the source check and content
 // screen, and only a signed-in human can approve. This code moves data between
 // those steps.
-import { runDraft, type DraftSteps, type InputRecord, type RunResult, type StartResult, type Statement } from './ai_draft.ts'
+import { runDraft, checkInDaysSentence, CHECK_IN_COUNT_RULE, type DraftSteps, type InputRecord, type RunResult, type StartResult, type Statement } from './ai_draft.ts'
 export type { InputRecord, RecordResult, RunResult, StartResult, Statement } from './ai_draft.ts'
 
 export interface UpdateInput {
@@ -27,7 +27,7 @@ export interface Store extends DraftSteps<UpdateInput> {
   start(linkId: string): Promise<StartResult>
 }
 
-export const PROMPT_VERSION = 'family-update-v1'
+export const PROMPT_VERSION = 'family-update-v2'
 
 export const SYSTEM_PROMPT = `You draft a short weekly update for a family member of a resident in an assisted living home.
 A staff member reads and approves every draft before anyone sees it. Your draft is only a suggestion.
@@ -35,6 +35,8 @@ A staff member reads and approves every draft before anyone sees it. Your draft 
 Write 3 to 6 short statements. Together they must be under 100 words.
 Every statement must be supported by the records you are given, and must list the ids of those records in source_ids.
 Do not state anything that is not in the records. If there is little to say, say less.
+
+${CHECK_IN_COUNT_RULE}
 
 Write in plain, calm, warm language that a 12-year-old could read. Use short sentences and common words.
 Use the resident's first name. Do not name staff members.
@@ -108,8 +110,7 @@ export function stubStatements(input: UpdateInput): Statement[] {
   const out: Statement[] = []
 
   const checkIns = by('check_in')
-  const done = checkIns.filter(c => c.status === 'completed' || c.status === 'needs_help')
-  if (checkIns.length) out.push({ text: `${name} checked in on ${plural(done.length, 'day', 'days')} this week.`, source_ids: checkIns.map(c => c.id) })
+  if (checkIns.length) out.push({ text: checkInDaysSentence(name, checkIns, input.period_to), source_ids: checkIns.map(c => c.id) })
   const help = checkIns.filter(c => c.status === 'needs_help')
   if (help.length) out.push({ text: `${name} asked for help ${plural(help.length, 'time', 'times')}, and staff came to help.`, source_ids: help.map(c => c.id) })
 
