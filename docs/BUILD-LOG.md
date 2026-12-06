@@ -4,6 +4,37 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-06 — AI Care Briefing: rework to the owner's spec (one pipeline, caller's RLS)
+
+- **Why:** the owner gave a spec, "7. AI Care Briefing". The aim is to save caretakers time by turning scattered records into a short, verifiable briefing, which they can turn into a family update they review. Code decides what matters; the AI only writes words. The app must work fully without it. The 2026-12-05 Care Insights work (from another session, committed unchanged as a checkpoint first) differed from the spec in five ways:
+  - two Edge Functions;
+  - records read with elevated rights instead of the caller's RLS;
+  - a 14-day window;
+  - screen failures hid the whole summary;
+  - no path from a briefing to a family update.
+- **Owner's decisions (2026-12-06):**
+  - A sentence with prohibited content is **held back**: staff see only its label, and the rest shows.
+  - Nurses get briefings built from what they may see.
+- **Generated or changed:**
+  - **Migration 1200**, renamed `..._1200_ai_care_briefing.sql`. It was never applied to the hosted project, so it was edited in place.
+    - **Reads:** `private.briefing_records` and `public.ai_draft_input` are SECURITY INVOKER, so records are read as the caller.
+    - **Writes and checks:** `public.set_ai_draft_input` (service role) checks every record id before storing. `start_family_update` is replaced: same authorization, no record reads, optional `p_based_on`. Per-sentence screen in `record_care_summary_output`.
+    - **Access:** no direct read of briefing rows (`care_summary_view` is the only reader). `ai_drafts.based_on_draft_id`. `care_flags` now runs under the caller's RLS.
+  - **`supabase/functions/_shared/ai_draft.ts`:** one pipeline: start, input as the caller, setInput as the service role, model, record, fail. `family_update.ts` and `care_summary.ts` keep their prompts and stubs and call it.
+  - **`supabase/functions/ai-draft/index.ts`** replaces `family-update` and `care-summary`, which are removed.
+  - **UI:**
+    - `Insights.tsx` becomes the **AI Care Briefing** page, with held-back labels, always-visible plain records, and **Family update for …** buttons.
+    - Admin Overview gets a **Residents needing attention** card (fixed-rule patterns).
+    - `PatientDetail` opens a tab from `?tab=`.
+    - `AiDraftsPanel` calls `ai-draft`.
+  - **Tests:** `tests/db/care_insights.test.mjs` rewritten (32 checks). The other suites' stores gained the two new steps.
+- **Found and fixed while documenting:** the first rework let a briefing's author `select` their own row, including the text of held-back sentences. Briefing rows now have no read policy, and a test does that direct `select` as the author.
+- **Developer review: PENDING** for migration 1200. These are `docs/REVIEW.md` rows 11–15. The family-update input filter (row 10) moved into `briefing_records`. It sends the same records and fields, now under the caller's RLS.
+- **Verified:**
+  - `npm test`: S1–S8 pass, 223/223 checks.
+  - `npm run build` and `tsc` pass. The Edge Function type-checks against supabase-js; the Anthropic SDK isn't installed locally, so the unchanged adapter is not checked.
+  - **Not yet:** pushed or deployed to the hosted project, or seen in a browser. The deployed `family-update` function still runs the old flow, and needs the old `start_family_update`, until `ai-draft` is deployed with this migration.
+
 ## 2026-12-05 — AI Care Insights for staff (scope change, not a brief item)
 
 - **Why:** the owner asked for AI insights in Senior Signal. The brief (§13) lists the AI Care Summary and Risk Alerts as "do not build yet", and the rule-based "AI Care Insights (Preview)" panel was removed earlier today for that reason. This is a deliberate scope change, recorded in `command-center/docs/BUILD-LOG.md`.

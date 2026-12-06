@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Users, CheckCircle2, AlertTriangle, Shield, TrendingUp, ArrowRight, Activity,
+  Users, CheckCircle2, AlertTriangle, Shield, TrendingUp, ArrowRight, Activity, Sparkles,
 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { Badge } from '../../components/ui/Badge'
@@ -55,6 +55,47 @@ function AiDraftingStatus() {
       <Button size="sm" variant="secondary" disabled={busy} onClick={async () => {
         setBusy(true); await supabase.rpc('set_drafting_enabled', { p_enabled: true }); setBusy(false); load()
       }}>Resume AI drafting</Button>
+    </div>
+  )
+}
+
+// Residents whose last 7 days match a fixed pattern rule (missed check-ins,
+// refused medicine, skipped meals…). The patterns are not AI; the AI briefing for
+// each resident is one click away on the AI Care Briefing page.
+interface Flagged { patient_id: string; first_name: string; last_name: string; flags: { code: string; label: string }[] }
+function ResidentsNeedingAttention() {
+  const navigate = useNavigate()
+  const [rows, setRows] = useState<Flagged[] | null>(null)
+  useEffect(() => {
+    supabase.rpc('get_care_insights_overview').then(({ data, error }) =>
+      setRows(error || !Array.isArray(data) ? [] : (data as Flagged[])))
+  }, [])
+  if (rows === null) return null
+  const flagged = rows.filter(r => r.flags.length > 0)
+  return (
+    <div className="card">
+      <div className="flex items-center justify-between mb-3 gap-2">
+        <div>
+          <h2 className="font-semibold text-navy flex items-center gap-1.5"><Sparkles size={16} className="text-brand-600" /> Residents needing attention</h2>
+          <p className="text-xs text-slate-500">Patterns in the last 7 days, found by fixed rules. Open a resident for the AI briefing and the records behind it.</p>
+        </div>
+        <Button size="sm" variant="secondary" onClick={() => navigate('/caretaker/insights')}>AI Care Briefing</Button>
+      </div>
+      {flagged.length === 0 ? (
+        <p className="text-sm text-slate-500">No patterns this week across {rows.length} resident{rows.length !== 1 ? 's' : ''}.</p>
+      ) : (
+        <ul className="divide-y divide-gray-100">
+          {flagged.map(r => (
+            <li key={r.patient_id} className="py-2.5 flex items-start gap-3">
+              <span className="mt-0.5 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">{r.flags.length}</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-navy">{r.first_name} {r.last_name}</p>
+                <p className="text-xs text-slate-600">{r.flags.map(f => f.label).join(' · ')}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -121,6 +162,7 @@ export default function AdminDashboard() {
 
       <SweepHealth />
       <AiDraftingStatus />
+      <ResidentsNeedingAttention />
 
       {/* Urgent banner */}
       {urgentAlerts > 0 && (

@@ -30,7 +30,7 @@ Run the checks:
 |---|---|---|
 | Anon (public) key | `.env.local`, then built into the app | Yes, by design; RLS decides what it can read |
 | Service-role key | `.env.server.local` (git-ignored), used only by the seed script; Supabase injects it into the Edge Function | **No** |
-| LLM API key (`ANTHROPIC_API_KEY`) | Supabase Edge Function secret only, when `LLM_PROVIDER=anthropic`. Used by `family-update` and `care-summary` | **No** |
+| LLM API key (`ANTHROPIC_API_KEY`) | Supabase Edge Function secret only, when `LLM_PROVIDER=anthropic`. Used only by the `ai-draft` Edge Function | **No** |
 
 **Checked:**
 - The only JWT in the built app has role `anon`.
@@ -45,12 +45,17 @@ Run the checks:
 - **Public sign-up is off.** Accounts are created by admins. Checked: `signup_disabled`.
 - The role-by-role results (unassigned caretaker, unapproved family member, nurse, patient, representative) are in `npm run smoke:remote` and `tests/db/rls.test.mjs`.
 
-## AI Care Insights (staff only, added 2026-12-05)
+## AI Care Briefing (staff only; added 2026-12-05, reworked 2026-12-06)
 
-- Read only through logged functions (`get_care_insights`, `get_care_insights_overview`). Out-of-scope requests are refused and logged.
-- Input to the model is limited to check-ins, the care log (fixed values) and help/medicine alerts. No notes, no free text, no medicine names, no staff names (`tests/db/care_insights.test.mjs`).
-- Text that fails the source check or the content screen stays in the database for audit, but `get_care_insights` never returns it. **Limit:** like family drafts, the raw `ai_drafts` row is readable by care staff (admin and assigned caretaker) through the API.
-- A care summary cannot be addressed to or published for anyone (table constraint).
+- **One pipeline** (Edge Function `ai-draft`) serves both the staff briefing and the family update, with the same controls.
+- **Input is read as the person asking.** `ai_draft_input` and `private.briefing_records` are SECURITY INVOKER, so the AI gets only records that person's RLS allows.
+  - Private notes are never sent.
+  - A nurse's briefing has no notes or appointments, and medicine and help alerts only.
+- **The service role checks every record id before anything is stored or sent** (`set_ai_draft_input`): right resident, right type, inside the window, and an allowed note visibility or category. A failure is logged and becomes "write it by hand".
+- **Held-back sentences.** A sentence with a diagnosis, medicine advice and so on is held back. Staff see only its label. Its text stays in the database for audit and is never returned: briefing rows have **no direct read policy**, and only `care_summary_view` reads them. Tested by a direct `select` as the author.
+- **Who sees a briefing:** only the person who asked. It cannot be addressed to or published for anyone (table constraint), and it never counts towards the family-update stop rule.
+- **Briefing to family update** starts a new family draft from that recipient's approved records. The briefing's text is never reused (`tests/db/care_insights.test.mjs`).
+- **Limit (unchanged from 0900):** care staff can read raw family-update rows, including the AI's original text of a blocked draft. They are the reviewers who must rewrite it.
 
 ## URLs (NFR-02: no patient identifiers or health data in URLs)
 

@@ -1,15 +1,17 @@
-// AI Care Insights for staff (scope change 2026-12-05, see docs/BUILD-LOG.md).
-// Two different things, kept visibly apart:
+// AI Care Briefing for staff (owner's spec "7. AI Care Briefing", 2026-12-06).
+// Three things, kept visibly apart:
 //   • Patterns — found by fixed rules in the database. Not AI.
-//   • Summary  — an AI draft of the last two weeks. Every sentence cites the
-//                records it comes from; text that fails the source check or the
-//                content screen is never shown. Staff mark it "looks right" or
-//                flag it as wrong.
-// Everything is read through logged database functions; who sees what is
-// decided by the database (assigned caretaker, admin, nurse), not by this page.
+//   • Briefing — an AI draft of the last 7 days, built only from what YOU may see.
+//                Every sentence cites its records. A sentence with prohibited
+//                content (diagnosis, medicine advice…) is held back: you see its
+//                label, never its text. Only you see your briefing.
+//   • Records  — the plain records of the last 7 days, always shown, so the page
+//                works fully without the AI.
+// "Turn into a family update" starts a NEW family draft from the records the
+// resident approved for that person; it goes to the Family Updates review.
 import React, { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Sparkles, ListChecks, ChevronDown, ChevronUp, CheckCircle2, Flag, RefreshCw, FileQuestion, Info } from 'lucide-react'
+import { Sparkles, ListChecks, ChevronDown, ChevronUp, CheckCircle2, Flag, RefreshCw, FileQuestion, Info, ShieldAlert, Send, ClipboardList } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useData } from '../../context/DataContext'
 import { useError } from '../../context/ErrorContext'
@@ -19,31 +21,49 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { timeAgo } from '../../utils/helpers'
 
 interface CareFlag { code: string; label: string; count: number; source_ids: string[] }
-interface InputRecord { id: string; type: string; date: string; status?: string; value?: string; mood?: string; time?: string; kind?: string; meal?: string }
+interface InputRecord {
+  id: string; type: string; date: string; status?: string; value?: string; mood?: string; time?: string
+  kind?: string; meal?: string; severity?: string; escalated?: boolean; title?: string; text?: string; visibility?: string; late?: boolean
+}
+interface Statement { text: string | null; held_back: boolean; categories?: string[]; source_ids: string[] }
 interface Summary {
   id: string; status: string; created_at: string; model_version: string | null
   reviewer_id: string | null; reviewed_at: string | null; reason: string | null
-  statements: { text: string; source_ids: string[] }[]; problem_categories: string[] | null; records: InputRecord[]
+  held_back: number; statements: Statement[]; records: InputRecord[]
 }
-interface ResidentInsights { patient_id: string; first_name: string; last_name: string; flags: CareFlag[]; summary: Summary | null }
+interface FamilyLink { link_id: string; name: string; relationship: string | null }
+interface ResidentInsights {
+  patient_id: string; first_name: string; last_name: string; flags: CareFlag[]; summary: Summary | null
+  records?: InputRecord[]; family?: FamilyLink[]
+}
 
 const ERRORS: Record<string, string> = {
-  NOT_ALLOWED: 'You can only see insights for residents you care for.',
-  NOT_IN_SCOPE: 'You can only see insights for residents you care for.',
-  DRAFT_IN_PROGRESS: 'A summary is already being written. Try again in a moment.',
-  REASON_REQUIRED: 'Say what is wrong with the summary.',
-  INVALID_TRANSITION: 'This summary was already reviewed.',
+  NOT_ALLOWED: 'You can only see briefings for residents you care for.',
+  NOT_IN_SCOPE: 'You can only see briefings for residents you care for.',
+  DRAFT_IN_PROGRESS: 'A draft is already being written or waiting for review.',
+  REASON_REQUIRED: 'Say what is wrong with the briefing.',
+  INVALID_TRANSITION: 'This briefing was already reviewed.',
+  NOT_SHARED: 'This person is not approved for written updates.',
+  DRAFTING_PAUSED: 'AI family updates are paused by the weekly stop rule. An admin can turn them back on.',
+  INVALID_BRIEFING: 'Write a new briefing first.',
 }
 const CATEGORY_LABEL: Record<string, string> = {
-  diagnosis: 'a diagnosis', medication_advice: 'medicine advice', treatment_recommendation: 'treatment advice',
+  diagnosis: 'a diagnosis', medication_advice: 'medicine or dose advice', treatment_recommendation: 'treatment advice',
   capacity_judgment: 'a judgment about capacity', alarming_language: 'alarming words', organization_term: 'a blocked term',
 }
+const heldLabel = (cats?: string[]) =>
+  `Held back: ${(cats ?? []).map(c => CATEGORY_LABEL[c] ?? c).join(' and ') || 'failed the content check'}`
 
+const words = (s?: string) => (s ?? '').replace(/_/g, ' ')
 function recordLabel(r: InputRecord | undefined) {
   if (!r) return 'record'
-  const what = r.type === 'alert' ? `${r.kind} alert` : r.type.replace('_', ' ')
-  const detail = r.status ?? r.value
-  return `${what} · ${r.date}${detail ? ` · ${detail.replace('_', ' ')}` : ''}${r.meal ? ` (${r.meal})` : ''}${r.time ? ` at ${r.time}` : ''}`
+  switch (r.type) {
+    case 'check_in': return `Check-in · ${r.date} · ${words(r.status)}${r.mood ? `, mood ${words(r.mood)}` : ''}${r.time ? ` at ${r.time}` : ''}${r.late ? ' (late)' : ''}`
+    case 'alert': return `${words(r.kind)} alert · ${r.date} · ${words(r.status)}${r.escalated ? ', escalated' : ''}`
+    case 'appointment': return `Appointment · ${r.date} · ${r.title}`
+    case 'note': return `Note · ${r.date} · ${(r.text ?? '').slice(0, 80)}${(r.text ?? '').length > 80 ? '…' : ''}`
+    default: return `${words(r.type)} · ${r.date} · ${words(r.value)}${r.meal ? ` (${r.meal})` : ''}`
+  }
 }
 
 export default function Insights() {
@@ -59,29 +79,46 @@ export default function Insights() {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('get_care_insights_overview')
-    if (error || data?.error) { toast('Could not load insights.', 'error'); setRows([]); return }
+    if (error || data?.error) { toast('Could not load briefings.', 'error'); setRows([]); return }
     setRows(data as ResidentInsights[])
   }, [toast])
   useEffect(() => { load() }, [load])
 
-  const refreshOne = async (patientId: string) => {
+  // The overview has no records or family list; the full read happens when a resident is opened.
+  const refreshOne = useCallback(async (patientId: string) => {
     const { data } = await supabase.rpc('get_care_insights', { p_patient_id: patientId })
     if (data && !data.error) setRows(rs => rs?.map(r => r.patient_id === patientId ? data as ResidentInsights : r) ?? rs)
-  }
+  }, [])
+  useEffect(() => { if (open) refreshOne(open) }, [open, refreshOne])
 
-  const writeSummary = async (r: ResidentInsights) => {
+  const writeBriefing = async (r: ResidentInsights) => {
     setBusy(r.patient_id)
-    const { data, error } = await supabase.functions.invoke('care-summary', {
-      body: { patient_id: r.patient_id, stub_scenario: scenario },
+    const { data, error } = await supabase.functions.invoke('ai-draft', {
+      body: { purpose: 'care_summary', patient_id: r.patient_id, stub_scenario: scenario },
     })
     setBusy(null)
-    if (error) { toast('The summary service could not be reached.', 'error'); return }
-    if (data?.error) { toast(ERRORS[data.error] ?? 'Could not write a summary.', 'error'); return }
+    if (error) { toast('The AI service could not be reached. The records below are still up to date.', 'error'); return }
+    if (data?.status === 'refused') { toast(ERRORS[data.error] ?? 'Could not write a briefing.', 'error'); return }
     toast(data.status === 'pending_review'
-      ? `Summary ready for ${r.first_name}. Check it against the records.`
-      : `The AI could not write a usable summary for ${r.first_name}. The patterns are still shown.`,
+      ? `Briefing ready for ${r.first_name}. Check it against the records.`
+      : `The AI could not write a usable briefing for ${r.first_name}. The patterns and records are still shown.`,
       data.status === 'pending_review' ? 'success' : 'info')
     refreshOne(r.patient_id)
+  }
+
+  const toFamily = async (r: ResidentInsights, s: Summary, f: FamilyLink) => {
+    setBusy(f.link_id)
+    const { data, error } = await supabase.functions.invoke('ai-draft', {
+      body: { purpose: 'family_update', link_id: f.link_id, based_on: s.id, stub_scenario: 'normal' },
+    })
+    setBusy(null)
+    if (error) { toast('The AI service could not be reached.', 'error'); return }
+    if (data?.status === 'refused') { toast(ERRORS[data.error] ?? 'Could not start a family update.', 'error'); return }
+    toast(data.status === 'pending_review'
+      ? `Family update for ${f.name} is ready for your review.`
+      : `The AI could not write it. Please write ${f.name}'s update by hand.`,
+      data.status === 'pending_review' ? 'success' : 'info')
+    navigate(`/caretaker/patients/${r.patient_id}?tab=updates`)
   }
 
   const review = async (s: Summary, patientId: string, action: 'confirm' | 'flag', why?: string) => {
@@ -89,38 +126,39 @@ export default function Insights() {
     const { data, error } = await supabase.rpc('review_care_summary', { p_draft_id: s.id, p_action: action, p_reason: why ?? null })
     setBusy(null)
     if (error || data?.error) { toast(ERRORS[data?.error] ?? 'That did not work.', 'error'); return false }
-    toast(action === 'confirm' ? 'Marked as checked.' : 'Thanks. The summary is marked as wrong.', 'success')
+    toast(action === 'confirm' ? 'Marked as checked.' : 'Thanks. The briefing is marked as wrong.', 'success')
     refreshOne(patientId)
     return true
   }
 
-  const name = (id: string | null) => getUser(id ?? undefined)?.full_name ?? 'a staff member'
+  const name = (id: string | null) => getUser(id ?? undefined)?.full_name ?? 'you'
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy flex items-center gap-2"><Sparkles size={22} className="text-brand-600" /> AI Care Insights</h1>
-        <p className="text-sm text-slate-500">Patterns from the last 7 days, and short AI summaries of the last two weeks, for the residents you care for.</p>
+        <h1 className="text-2xl font-bold text-navy flex items-center gap-2"><Sparkles size={22} className="text-brand-600" /> AI Care Briefing</h1>
+        <p className="text-sm text-slate-500">The last 7 days for the residents you care for: patterns, a short AI briefing, and the records behind them.</p>
       </div>
 
       <div className="card flex gap-3 text-xs text-slate-600">
         <Info size={16} className="text-brand-600 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <p><strong>Patterns</strong> are found by fixed rules (for example, two or more missed check-ins in a week). They are not AI.</p>
-          <p><strong>Summaries</strong> are written by AI from check-ins, meals, medicine records and help requests only. Every sentence shows the records it comes from. The AI never sees notes, and it never gives medical advice. Check the records before you act.</p>
+          <p><strong>Briefings</strong> are written by AI only from records you are allowed to see, never from private notes. Every sentence shows its records. A sentence with a diagnosis, medicine advice or similar is held back and shown only as a label. Only you see your briefing. Check the records before you act.</p>
         </div>
       </div>
 
       {rows === null ? (
         <p className="text-sm text-slate-400 text-center py-10">Loading…</p>
       ) : rows.length === 0 ? (
-        <EmptyState icon={<Sparkles size={24} />} title="No residents to show" description="Insights appear for the residents assigned to you." />
+        <EmptyState icon={<Sparkles size={24} />} title="No residents to show" description="Briefings appear for the residents you care for." />
       ) : (
         <div className="space-y-3">
           {rows.map(r => {
             const isOpen = open === r.patient_id
             const s = r.summary
-            const recById = new Map((s?.records ?? []).map(x => [x.id, x]))
+            const recById = new Map([...(s?.records ?? []), ...(r.records ?? [])].map(x => [x.id, x]))
+            const usable = s && ['pending_review', 'approved'].includes(s.status)
             return (
               <div key={r.patient_id} className={`card ${r.flags.length ? 'border-amber-200' : ''}`}>
                 <button className="w-full flex items-center gap-3 text-left" onClick={() => setOpen(isOpen ? null : r.patient_id)}
@@ -129,8 +167,8 @@ export default function Insights() {
                     <p className="font-semibold text-navy">{r.first_name} {r.last_name}</p>
                     <p className="text-xs text-slate-500">
                       {r.flags.length ? `${r.flags.length} pattern${r.flags.length > 1 ? 's' : ''} to look at` : 'No patterns found'}
-                      {s?.status === 'pending_review' && ' · summary not yet checked'}
-                      {s?.status === 'approved' && ` · summary checked ${timeAgo(s.reviewed_at ?? s.created_at)}`}
+                      {s?.status === 'pending_review' && ' · briefing not yet checked'}
+                      {s?.status === 'approved' && ` · briefing checked ${timeAgo(s.reviewed_at ?? s.created_at)}`}
                     </p>
                   </div>
                   {r.flags.length > 0 && (
@@ -158,31 +196,32 @@ export default function Insights() {
 
                     <section className="space-y-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-semibold text-navy flex items-center gap-1.5"><Sparkles size={15} /> AI summary</h3>
+                        <h3 className="text-sm font-semibold text-navy flex items-center gap-1.5"><Sparkles size={15} /> AI briefing</h3>
                         {s && <span className="text-xs text-slate-400">{timeAgo(s.created_at)} · {s.model_version ?? 'no model output'}</span>}
                         <Button size="sm" variant="secondary" className="ml-auto" leftIcon={<RefreshCw size={14} />}
-                          disabled={busy === r.patient_id} onClick={() => writeSummary(r)}>
-                          {busy === r.patient_id ? 'Writing…' : s ? 'Write a new summary' : 'Write a summary'}
+                          disabled={busy === r.patient_id} onClick={() => writeBriefing(r)}>
+                          {busy === r.patient_id ? 'Writing…' : s ? 'Write a new briefing' : 'Write a briefing'}
                         </Button>
                       </div>
 
                       {!s ? (
-                        <p className="text-sm text-slate-500">No summary yet.</p>
+                        <p className="text-sm text-slate-500">No briefing yet.</p>
                       ) : s.status === 'requested' ? (
                         <p className="text-sm text-slate-500">Writing…</p>
                       ) : s.status === 'needs_manual' ? (
                         <p className="text-sm text-slate-600 flex items-start gap-2">
                           <FileQuestion size={15} className="mt-0.5 shrink-0" />
-                          <span>
-                            No summary this time: {s.reason ?? 'the AI could not write one'}.
-                            {s.problem_categories && s.problem_categories.length > 0 &&
-                              ` The AI's text included ${s.problem_categories.map(c => CATEGORY_LABEL[c] ?? c).join(' and ')}, so it is not shown.`}
-                          </span>
+                          <span>No briefing this time: {s.reason ?? 'the AI could not write one'}. The records below are complete.</span>
                         </p>
                       ) : (
                         <>
                           <ul className="space-y-2">
-                            {s.statements.map((st, i) => (
+                            {s.statements.map((st, i) => st.held_back ? (
+                              <li key={i} className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-btn px-3 py-2 flex items-start gap-2">
+                                <ShieldAlert size={15} className="mt-0.5 shrink-0" />
+                                <span>{heldLabel(st.categories)}. <span className="text-xs text-amber-800">The AI wrote something it must not say, so it is not shown. Check the records yourself.</span></span>
+                              </li>
+                            ) : (
                               <li key={i} className="text-sm text-slate-800 bg-gray-50 rounded-btn px-3 py-2">
                                 {st.text}
                                 <details className="text-xs text-slate-500 mt-1">
@@ -195,7 +234,7 @@ export default function Insights() {
                             ))}
                           </ul>
                           {s.status === 'approved' && <p className="text-xs text-green-700">Checked by {name(s.reviewer_id)}.</p>}
-                          {s.status === 'rejected' && <p className="text-xs text-red-700">Flagged as wrong by {name(s.reviewer_id)}: {s.reason}</p>}
+                          {s.status === 'rejected' && <p className="text-xs text-red-700">Marked as wrong by {name(s.reviewer_id)}: {s.reason}</p>}
                           {s.status === 'pending_review' && (
                             <div className="flex gap-2 flex-wrap">
                               <Button size="sm" leftIcon={<CheckCircle2 size={14} />} disabled={busy === s.id}
@@ -206,6 +245,39 @@ export default function Insights() {
                           )}
                         </>
                       )}
+
+                      {usable && (r.family?.length ?? 0) > 0 && (
+                        <div className="border-t border-gray-100 pt-3 space-y-1.5">
+                          <p className="text-xs text-slate-500">
+                            Turn this into a family update. The AI writes a new draft from only what {r.first_name} shares with that person, never from this briefing. You review it before anything is sent.
+                          </p>
+                          <div className="flex gap-2 flex-wrap">
+                            {r.family!.map(f => (
+                              <Button key={f.link_id} size="sm" variant="secondary" leftIcon={<Send size={14} />}
+                                disabled={busy === f.link_id} onClick={() => toFamily(r, s!, f)}>
+                                {busy === f.link_id ? 'Drafting…' : `Family update for ${f.name}${f.relationship ? ` (${f.relationship})` : ''}`}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </section>
+
+                    <section>
+                      <details>
+                        <summary className="text-sm font-semibold text-navy cursor-pointer flex items-center gap-1.5">
+                          <ClipboardList size={15} /> Records from the last 7 days ({r.records?.length ?? '…'})
+                        </summary>
+                        {r.records === undefined ? (
+                          <p className="text-xs text-slate-400 mt-2">Loading…</p>
+                        ) : r.records.length === 0 ? (
+                          <p className="text-xs text-slate-500 mt-2">No records in the last 7 days.</p>
+                        ) : (
+                          <ul className="mt-2 space-y-0.5 text-xs text-slate-600">
+                            {r.records.map(x => <li key={x.id}>{recordLabel(x)}</li>)}
+                          </ul>
+                        )}
+                      </details>
                     </section>
 
                     <div className="flex gap-2 text-xs">
@@ -226,9 +298,8 @@ export default function Insights() {
         <label className="flex items-center gap-2 mt-2">
           Simulate (stub model only):
           <select value={scenario} onChange={e => setScenario(e.target.value)} className="border border-gray-200 rounded px-2 py-1">
-            <option value="normal">Normal summary</option>
-            <option value="bad_advice">Summary with medicine advice (blocked)</option>
-            <option value="bad_advice_once">Medicine advice, fixed on retry</option>
+            <option value="normal">Normal briefing</option>
+            <option value="bad_advice">Briefing with medicine advice (line held back)</option>
             <option value="unsourced">Unsupported statements</option>
             <option value="down">AI service down</option>
             <option value="slow">AI too slow (30 s)</option>
@@ -237,7 +308,7 @@ export default function Insights() {
         <p className="mt-1">These options do nothing when the server uses Claude.</p>
       </details>
 
-      <Modal open={!!flagging} onClose={() => setFlagging(null)} title="What is wrong with this summary?" size="sm">
+      <Modal open={!!flagging} onClose={() => setFlagging(null)} title="What is wrong with this briefing?" size="sm">
         {flagging && (
           <div className="space-y-3">
             <label className="block text-sm">

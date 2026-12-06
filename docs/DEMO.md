@@ -95,14 +95,21 @@ Use two browser windows so you can watch one screen change while you act in the 
 - **Out-of-scope access:** Dan (`caretaker2@example.com`) is not assigned to Helen. Opening Helen's record by URL is refused and logged.
 - **Idle timeout:** staff are signed out after 30 minutes without activity.
 
-## AI Care Insights (staff, added 2026-12-05)
+## AI Care Briefing (staff)
 
-Maria (or Nina, the nurse) → **AI Insights**. Residents with patterns are listed first. Open one:
+**Alex's Overview** has a **Residents needing attention** card: residents whose last 7 days match a pattern rule. **AI Care Briefing** opens the page.
+
+Maria (or Nina, the nurse) → **AI Briefing**. Residents with patterns are listed first. Open one:
 
 - **Patterns** come from fixed rules, not AI. Each shows how many records it is based on.
-- **Write a summary** asks the AI for a short summary of the last two weeks. Each sentence has **Sources**. Then choose **Looks right** or **Something is wrong**.
-- **Demo options** (stub only): **Summary with medicine advice** shows that blocked text is never displayed; **AI service down** leaves the patterns in place with a short reason.
-- Dan opening an unassigned resident's insights is refused and logged, like the record itself.
+- **Write a briefing**: the AI summarizes the last 7 days from what *you* may see. Each sentence has **Sources**. Then choose **Looks right** or **Something is wrong**.
+- **Records from the last 7 days** are always there, so the page works when the AI is down.
+- **Nina's briefing for Helen** has no notes or appointments, because a nurse can't see those. Only you see your own briefing.
+- **Family update for Laura (daughter)**: a new family draft built only from what Helen shares with Laura. It opens Helen's **Family Updates** tab for review.
+- **Demo options** (stub only):
+  - **Briefing with medicine advice**: that one line shows as "Held back: medicine or dose advice", and the rest shows.
+  - **AI service down**: the patterns and records stay, with a short reason.
+- Dan opening an unassigned resident's briefing is refused and logged, like the record itself.
 
 ## Afterwards
 
@@ -110,5 +117,5 @@ Run `npm run reset` to put the demo data back. The audit log keeps everything, b
 
 ## What runs without the browser
 
-- `npm test`: S1–S8 and 183 supporting checks, in an in-process database with a fixed clock and the stub AI. No network or keys are needed.
+- `npm test`: S1–S8 and 191 supporting checks, in an in-process database with a fixed clock and the stub AI. No network or keys are needed.
 - `npm run verify`: everything, including the hosted checks (`smoke:remote`, `check:security`, `check:a11y`).

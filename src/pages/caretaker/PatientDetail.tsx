@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { useParams, useNavigate, Navigate } from 'react-router-dom'
+import { useParams, useNavigate, Navigate, useSearchParams } from 'react-router-dom'
 import {
   ChevronLeft, Phone, Calendar, User, AlertTriangle, CheckCircle2,
   Clock, FileText, Heart, Users, Plus, Pencil, Trash2, ClipboardCheck, Sparkles,
@@ -54,7 +54,8 @@ export default function PatientDetail() {
   } = useData()
 
   const { toast } = useError()
-  const [tab, setTab] = useState<Tab>('overview')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(() => TABS.find(t => t.id === params.get('tab'))?.id ?? 'overview')
   const [noteModal, setNoteModal] = useState(false)
   const [noteText, setNoteText] = useState('')
   const [noteVis, setNoteVis] = useState<Note['visibility']>('caretaker_only')

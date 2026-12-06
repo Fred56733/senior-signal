@@ -1,12 +1,14 @@
-// AI family update pipeline (item 7) and the LLM adapter interface (item 13).
-// Plain TypeScript with no runtime imports, so the Edge Function (Deno) and the
-// Node test suite run exactly the same code.
+// AI family update (item 7): prompt, stub and the family entry point to the
+// shared pipeline in ai_draft.ts. Plain TypeScript, so the Edge Function (Deno)
+// and the Node test suite run exactly the same code.
 //
 // The pipeline never decides anything itself: the database checks who may ask,
-// filters the input, runs the source check and content screen, and only a
-// signed-in human can approve. This file moves data between those steps.
+// filters the input under the caller's RLS, runs the source check and content
+// screen, and only a signed-in human can approve. This code moves data between
+// those steps.
+import { runDraft, type DraftSteps, type InputRecord, type RunResult, type StartResult, type Statement } from './ai_draft.ts'
+export type { InputRecord, RecordResult, RunResult, StartResult, Statement } from './ai_draft.ts'
 
-export interface InputRecord { id: string; type: string; date: string; [key: string]: unknown }
 export interface UpdateInput {
   resident_first_name: string
   recipient_relationship: string
@@ -14,23 +16,15 @@ export interface UpdateInput {
   period_to: string
   records: InputRecord[]
 }
-export interface Statement { text: string; source_ids: string[] }
-
 export interface Llm {
   /** Model identifier written to the draft (model_version). */
   name: string
   draft(input: UpdateInput, feedback: string | null, signal: AbortSignal): Promise<{ statements: Statement[]; model: string }>
 }
 
-export type StartResult = { draft_id: string; prompt_version: string; input: UpdateInput } | { error: string }
-export type RecordResult =
-  | { result: 'pending_review' | 'needs_manual' | 'regenerate'; problems?: unknown[]; checks?: unknown }
-  | { error: string }
-
-export interface Store {
+/** start(linkId) runs as the caller; the other steps are shared with the briefing. */
+export interface Store extends DraftSteps<UpdateInput> {
   start(linkId: string): Promise<StartResult>
-  record(draftId: string, statements: Statement[], modelVersion: string, attempt: number): Promise<RecordResult>
-  fail(draftId: string, reason: string): Promise<unknown>
 }
 
 export const PROMPT_VERSION = 'family-update-v1'
@@ -92,47 +86,12 @@ export function buildUserPrompt(input: UpdateInput, feedback: string | null): st
 
 // ─── Pipeline ────────────────────────────────────────────────────────────────
 
-export interface RunResult { draft_id?: string; status: string; error?: string; attempts?: number }
-
-function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const ctl = new AbortController()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => { ctl.abort(); reject(new Error(`LLM timed out after ${ms / 1000} s`)) }, ms)
-  })
-  return Promise.race([run(ctl.signal), timeout]).finally(() => clearTimeout(timer))
-}
-
-export async function runFamilyUpdate(
+export function runFamilyUpdate(
   linkId: string, store: Store, llm: Llm, opts: { timeoutMs?: number } = {},
 ): Promise<RunResult> {
-  const timeoutMs = opts.timeoutMs ?? 30_000
-  const started = await store.start(linkId)
-  if ('error' in started) return { status: 'refused', error: started.error }
-  const { draft_id: draftId, input } = started
-
-  if (input.records.length === 0) {
-    await store.fail(draftId, 'No shared records in the last 7 days')
-    return { draft_id: draftId, status: 'needs_manual', attempts: 0 }
-  }
-
-  let feedback: string | null = null
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    let out: { statements: Statement[]; model: string }
-    try {
-      out = await withTimeout(timeoutMs, signal => llm.draft(input, feedback, signal))
-    } catch (e) {
-      // LLM down, refused, malformed, or slower than the limit: a human writes it.
-      await store.fail(draftId, `AI unavailable: ${e instanceof Error ? e.message : String(e)}`)
-      return { draft_id: draftId, status: 'needs_manual', attempts: attempt }
-    }
-    const r = await store.record(draftId, out.statements, out.model, attempt)
-    if ('error' in r) return { draft_id: draftId, status: 'error', error: r.error, attempts: attempt }
-    if (r.result !== 'regenerate') return { draft_id: draftId, status: r.result, attempts: attempt }
-    feedback = JSON.stringify(r.problems ?? [])
-  }
-  // record() turns a second source failure into needs_manual; this is unreachable.
-  return { draft_id: draftId, status: 'needs_manual', attempts: 2 }
+  return runDraft(() => store.start(linkId), store, llm, {
+    timeoutMs: opts.timeoutMs, emptyReason: 'No shared records in the last 7 days',
+  })
 }
 
 // ─── Deterministic stub (tests, demos, graders without an API key) ───────────

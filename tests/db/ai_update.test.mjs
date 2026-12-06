@@ -29,6 +29,9 @@ async function asService(db, sql, params) {
 }
 const storeFor = (db, user) => ({
   start: async id => (await as(db, user, `select public.start_family_update($1) r`, [id]))[0].r,
+  input: async id => (await as(db, user, `select public.ai_draft_input($1) r`, [id]))[0].r,
+  setInput: async (id, inp) =>
+    (await asService(db, `select public.set_ai_draft_input($1, $2::jsonb) r`, [id, JSON.stringify(inp)]))[0].r,
   record: async (id, st, model, attempt) =>
     (await asService(db, `select public.record_family_update_output($1, $2::jsonb, $3, $4) r`, [id, JSON.stringify(st), model, attempt]))[0].r,
   fail: async (id, reason) => (await asService(db, `select public.fail_family_update($1, $2) r`, [id, reason]))[0].r,

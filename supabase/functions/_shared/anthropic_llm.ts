@@ -1,9 +1,10 @@
-// Claude adapter for the AI drafts (item 13: family update; 2026-12-05: care summary).
+// Claude adapter for the AI drafts (item 13): the family update and the staff briefing.
 // Used only when the Edge Function secret LLM_PROVIDER is "anthropic" and
 // ANTHROPIC_API_KEY is set as a Supabase secret. The key never reaches the
 // browser or the repository.
 import Anthropic from 'npm:@anthropic-ai/sdk'
-import { buildUserPrompt, STATEMENTS_SCHEMA, SYSTEM_PROMPT, type Llm, type Statement } from './family_update.ts'
+import { buildUserPrompt, STATEMENTS_SCHEMA, SYSTEM_PROMPT, type Llm } from './family_update.ts'
+import type { Statement } from './ai_draft.ts'
 
 export const DEFAULT_MODEL = 'claude-opus-5-5'
 

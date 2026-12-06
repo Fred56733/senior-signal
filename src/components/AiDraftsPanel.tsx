@@ -106,8 +106,8 @@ export function AiDraftsPanel({ patientId }: { patientId: string }) {
 
   const requestDraft = async (link: Link) => {
     setBusy(link.id)
-    const { data, error } = await supabase.functions.invoke('family-update', {
-      body: { link_id: link.id, stub_scenario: scenario },
+    const { data, error } = await supabase.functions.invoke('ai-draft', {
+      body: { purpose: 'family_update', link_id: link.id, stub_scenario: scenario },
     })
     setBusy(null)
     if (error) { toast('The drafting service could not be reached.', 'error'); return }

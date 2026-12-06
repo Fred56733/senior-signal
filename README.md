@@ -22,7 +22,7 @@ AI-drafted family updates that a caretaker must approve. This is a prototype wit
 2. Copy `.env.example` to `.env.local` and fill in the project URL and the **anon** key.
 3. For `npm run reset` only, put `SUPABASE_SERVICE_ROLE_KEY` in `.env.server.local`. That file is git-ignored and is never used by the app.
 4. The database is defined by `supabase/migrations/`. Apply them with `npx supabase db push --remote`.
-5. The AI Edge Functions are deployed with `npx supabase functions deploy family-update` and `npx supabase functions deploy care-summary`. Both use the deterministic stub unless the Supabase secrets `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` are set.
+5. The AI Edge Function (staff briefings and family updates) is deployed with `npx supabase functions deploy ai-draft`. It uses the deterministic stub unless the Supabase secrets `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` are set.
 
 ## Documents
 

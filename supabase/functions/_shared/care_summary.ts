@@ -1,14 +1,15 @@
-// AI care summary for staff (scope change 2026-12-05, see docs/BUILD-LOG.md).
-// Plain TypeScript with no runtime imports, so the Edge Function (Deno) and the
+// AI Care Briefing for staff (owner's spec "7. AI Care Briefing", 2026-12-06;
+// see docs/BUILD-LOG.md): prompt, stub and the briefing entry point to the shared
+// pipeline in ai_draft.ts. Plain TypeScript, so the Edge Function (Deno) and the
 // Node test suite run exactly the same code.
 //
-// Same shape as the family update: the database decides who may ask and what
-// is sent (start_care_summary), checks every statement against the input and
-// screens the text (record_care_summary_output). This file only moves data.
-// Pattern flags are computed by fixed SQL rules, not by the model; the model
-// only describes them and the records, citing record ids.
+// Code decides what matters: pattern flags come from fixed SQL rules, not the
+// model. The model only writes words about the flags and the records, citing
+// record ids. The database reads the input under the caller's RLS
+// (ai_draft_input), checks every statement against it and holds back any
+// sentence that fails the content screen (record_care_summary_output).
 
-import type { InputRecord, Statement } from './family_update.ts'
+import { runDraft, type DraftSteps, type InputRecord, type RunResult, type StartResult, type Statement } from './ai_draft.ts'
 
 export interface CareFlag { code: string; label: string; source_ids: string[] }
 export interface CareInput {
@@ -25,23 +26,20 @@ export interface CareLlm {
   draft(input: CareInput, feedback: string | null, signal: AbortSignal): Promise<{ statements: Statement[]; model: string }>
 }
 
-export type CareStartResult = { draft_id: string; prompt_version: string; input: CareInput } | { error: string }
-export type CareRecordResult =
-  | { result: 'pending_review' | 'needs_manual' | 'regenerate'; problems?: unknown[]; checks?: unknown }
-  | { error: string }
+export type CareStartResult = StartResult
 
-export interface CareStore {
-  start(patientId: string): Promise<CareStartResult>
-  record(draftId: string, statements: Statement[], modelVersion: string, attempt: number): Promise<CareRecordResult>
-  fail(draftId: string, reason: string): Promise<unknown>
+/** start(patientId) runs as the caller; the other steps are shared with the family update. */
+export interface CareStore extends DraftSteps<CareInput> {
+  start(patientId: string): Promise<StartResult>
 }
 
-export const CARE_PROMPT_VERSION = 'care-summary-v1'
+export const CARE_PROMPT_VERSION = 'care-briefing-v1'
 
-export const CARE_SYSTEM_PROMPT = `You write a short summary of the last two weeks for the care staff of an assisted living home.
+export const CARE_SYSTEM_PROMPT = `You write a short briefing about the last 7 days for a member of the care staff of an assisted living home.
 Staff use it to see quickly how a resident has been. It is a summary of records, not advice.
 
-Write 3 to 6 short statements. Together they must be under 100 words.
+Write 3 to 8 short statements. Together they must be under 150 words.
+Start with what most needs attention, then what went well.
 Every statement must be supported by the records you are given, and must list the ids of those records in source_ids.
 Do not state anything that is not in the records. If there is little to say, say less.
 
@@ -74,59 +72,27 @@ export function buildCarePrompt(input: CareInput, feedback: string | null): stri
   if (feedback) {
     lines.push('', `Your previous summary failed a check: ${feedback}`,
       'Write it again. Every statement needs source_ids taken only from the record ids above.',
-      'Keep it under 100 words, in short plain sentences, without the problem words.')
+      'Keep it under 150 words, in short plain sentences.')
   }
   return lines.join('\n')
 }
 
 // ─── Pipeline ────────────────────────────────────────────────────────────────
 
-export interface CareRunResult { draft_id?: string; status: string; error?: string; attempts?: number }
+export type CareRunResult = RunResult
 
-function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const ctl = new AbortController()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => { ctl.abort(); reject(new Error(`LLM timed out after ${ms / 1000} s`)) }, ms)
-  })
-  return Promise.race([run(ctl.signal), timeout]).finally(() => clearTimeout(timer))
-}
-
-export async function runCareSummary(
+export function runCareSummary(
   patientId: string, store: CareStore, llm: CareLlm, opts: { timeoutMs?: number } = {},
-): Promise<CareRunResult> {
-  const timeoutMs = opts.timeoutMs ?? 30_000
-  const started = await store.start(patientId)
-  if ('error' in started) return { status: 'refused', error: started.error }
-  const { draft_id: draftId, input } = started
-
-  if (input.records.length === 0) {
-    await store.fail(draftId, 'No records in the last 14 days')
-    return { draft_id: draftId, status: 'needs_manual', attempts: 0 }
-  }
-
-  let feedback: string | null = null
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    let out: { statements: Statement[]; model: string }
-    try {
-      out = await withTimeout(timeoutMs, signal => llm.draft(input, feedback, signal))
-    } catch (e) {
-      await store.fail(draftId, `AI unavailable: ${e instanceof Error ? e.message : String(e)}`)
-      return { draft_id: draftId, status: 'needs_manual', attempts: attempt }
-    }
-    const r = await store.record(draftId, out.statements, out.model, attempt)
-    if ('error' in r) return { draft_id: draftId, status: 'error', error: r.error, attempts: attempt }
-    if (r.result !== 'regenerate') return { draft_id: draftId, status: r.result, attempts: attempt }
-    feedback = JSON.stringify(r.problems ?? [])
-  }
-  // record() turns a second failure into needs_manual; this is unreachable.
-  return { draft_id: draftId, status: 'needs_manual', attempts: 2 }
+): Promise<RunResult> {
+  return runDraft(() => store.start(patientId), store, llm, {
+    timeoutMs: opts.timeoutMs, emptyReason: 'No records in the last 7 days',
+  })
 }
 
 // ─── Deterministic stub (tests, demos, graders without an API key) ───────────
 
-export type CareStubScenario = 'normal' | 'bad_advice' | 'bad_advice_once' | 'unsourced' | 'down' | 'slow'
-export const CARE_STUB_SCENARIOS: CareStubScenario[] = ['normal', 'bad_advice', 'bad_advice_once', 'unsourced', 'down', 'slow']
+export type CareStubScenario = 'normal' | 'bad_advice' | 'unsourced' | 'down' | 'slow'
+export const CARE_STUB_SCENARIOS: CareStubScenario[] = ['normal', 'bad_advice', 'unsourced', 'down', 'slow']
 
 function plural(n: number, one: string, many: string) { return `${n} ${n === 1 ? one : many}` }
 
@@ -147,17 +113,20 @@ export function careStubStatements(input: CareInput): Statement[] {
   if (meals.length) out.push({ text: `Staff noted ${plural(meals.length, 'meal', 'meals')}. ${name} ate ${ate.length} of them.`, source_ids: meals.map(m => m.id) })
   const given = by('medication').filter(m => m.value === 'given')
   if (given.length) out.push({ text: `Staff gave ${name} medicine ${plural(given.length, 'time', 'times')}.`, source_ids: given.map(m => m.id) })
+  const alerts = by('alert')
+  const open = alerts.filter(a => a.status !== 'resolved')
+  if (alerts.length) out.push({ text: `There ${alerts.length === 1 ? 'was' : 'were'} ${plural(alerts.length, 'alert', 'alerts')} this week. ${open.length} still open.`, source_ids: alerts.map(a => a.id) })
+  const notes = by('note')
+  if (notes.length) out.push({ text: `Staff wrote ${plural(notes.length, 'note', 'notes')} about ${name}.`, source_ids: notes.map(n => n.id) })
 
   if (out.length === 0) out.push({ text: `There is little to report for ${name}.`, source_ids: [input.records[0].id] })
-  return out.slice(0, 6)
+  return out.slice(0, 8)
 }
 
 export function careStubLlm(scenario: CareStubScenario = 'normal'): CareLlm {
-  let calls = 0
   return {
     name: `stub:${scenario}`,
     async draft(input, _feedback, signal) {
-      calls++
       if (scenario === 'down') throw new Error('stub: model service unavailable')
       if (scenario === 'slow') {
         await new Promise((resolve, reject) => {
@@ -166,8 +135,8 @@ export function careStubLlm(scenario: CareStubScenario = 'normal'): CareLlm {
         })
       }
       const statements = careStubStatements(input)
-      if (scenario === 'bad_advice' || (scenario === 'bad_advice_once' && calls === 1)) {
-        // Sourced, so it passes the source check, but the content screen must stop it.
+      if (scenario === 'bad_advice') {
+        // Sourced, so it passes the source check, but the screen must hold this sentence back.
         statements.push({
           text: `${input.resident_first_name} should increase her Metformin dose to 1000 mg. This is urgent.`,
           source_ids: [input.records[0].id],

@@ -17,7 +17,7 @@ const NAV = [
   { to: '/caretaker/appointments',icon: CalendarDays,    label: 'Appointments' },
   { to: '/caretaker/schedule',    icon: CalendarRange,   label: 'Schedule' },
   { to: '/caretaker/notes',       icon: FileText,        label: 'Notes' },
-  { to: '/caretaker/insights',    icon: Sparkles,        label: 'AI Insights' },
+  { to: '/caretaker/insights',    icon: Sparkles,        label: 'AI Briefing' },
   { to: '/caretaker/settings',    icon: Settings,        label: 'Settings' },
 ]
 
