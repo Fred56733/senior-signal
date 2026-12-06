@@ -172,9 +172,12 @@ function AppRoutes() {
   )
 }
 
+// The app's path prefix: '/' locally, '/senior-signal' on GitHub Pages (vite.config.ts).
+const ROUTER_BASE = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={ROUTER_BASE}>
       <ErrorProvider>
         <AuthProvider>
           <DataProvider>

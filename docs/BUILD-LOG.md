@@ -4,6 +4,13 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-06 — Hosted on GitHub Pages
+
+- **Owner's choices:** host on GitHub Pages, make the repo public (free GitHub plans serve Pages only from public repos), and keep the demo logins in the README, accepting that anyone can sign in to the fictional demo data (`npm run reset` restores it).
+- **Before going public:** rescanned every commit for key-like strings (JWTs, `sb_secret_`, `sb_publishable_`, `sk-ant-`, `sbp_`): none. The only env file ever tracked is `.env.example`. The key stored for the build was decoded and checked to be the `anon` role.
+- **Change:** `vite.config.ts` takes `PAGES_BASE` (the site is served under `/senior-signal/`), and the router uses the same base. `.github/workflows/pages.yml` runs `npm test`, builds and deploys on every push to `main`, and copies `index.html` to `404.html` so deep links and refreshes load the app (Pages has no rewrite rules). Only the URL and anon key are given to the build, as repository variables.
+- **Verified locally** at `/senior-signal/` before the push: landing → Log in, caretaker sign-in, link navigation, and a deep link loaded from the address bar all work with no page errors.
+
 ## 2026-12-06 — Minimum password length 12
 
 - **Why:** the hosted project allowed 6-character passwords, which the README and SECURITY.md listed as a gap.

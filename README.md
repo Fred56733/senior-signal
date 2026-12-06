@@ -9,6 +9,10 @@ uses **synthetic data only**, makes **no HIPAA or other compliance claim**, and 
 **not an emergency service**: 911 stays the emergency path, and the app says so
 wherever someone asks for help.
 
+**Live demo:** https://fred56733.github.io/senior-signal/ (sign in with the demo
+accounts under [Sample data](#sample-data)). Anyone with the demo password can sign in
+and change the fictional demo data; `npm run reset` restores it.
+
 ## What it does
 
 | Portal | Who | Main tasks |
@@ -98,6 +102,12 @@ Every variable is listed, with fake values, in [.env.example](.env.example).
 npm start          # the app at http://localhost:5173
 npm run build      # type-check and build static files into dist/ (serve over HTTPS)
 ```
+
+**Deploy:** every push to `main` runs `.github/workflows/pages.yml`, which runs
+`npm test`, builds with `PAGES_BASE=/<repo>/` and publishes `dist/` to GitHub Pages. It
+needs the repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
+(Settings → Secrets and variables → Actions → Variables) and Pages set to "GitHub
+Actions" (Settings → Pages). Only those two public values go into the build.
 
 ## Sample data
 
