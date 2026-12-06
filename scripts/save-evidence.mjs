@@ -26,10 +26,12 @@ const summary = []
 for (const [name, cmd, what] of RUNS) {
   process.stdout.write(`${cmd} ... `)
   const r = spawnSync(cmd, { shell: true, encoding: 'utf8', maxBuffer: 1 << 26 })
-  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.replace(ANSI, '')
+  const stdout = (r.stdout ?? '').replace(ANSI, ''), stderr = (r.stderr ?? '').replace(ANSI, '').trim()
+  const out = stderr ? `${stdout.trimEnd()}\n\n--- warnings and errors (stderr) ---\n${stderr}\n` : stdout
   const redactions = (out.match(SECRET) ?? []).length
   const body = out.replace(SECRET, '[REDACTED]')
-  const last = body.trim().split('\n').filter(l => l.trim()).at(-1) ?? ''
+  const lines = stdout.replace(SECRET, '[REDACTED]').trim().split('\n').filter(l => l.trim())
+  const last = [...lines].reverse().find(l => /pass|fail|checks/i.test(l)) ?? lines.at(-1) ?? ''
   const status = r.status === 0 ? 'PASS' : 'FAIL'
   writeFileSync(`docs/evidence/${name}.txt`, [
     `# ${cmd}`, `# ${what}`,
