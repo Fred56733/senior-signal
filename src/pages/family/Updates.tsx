@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { timeAgo } from '../../utils/helpers'
+import { checkedInAt, newestCheckInFirst } from '../../lib/mappers'
 
 export default function FamilyUpdates() {
   const { user } = useAuth()
@@ -35,7 +36,7 @@ export default function FamilyUpdates() {
 
   const recentCIs = checkIns
     .filter(c => myPatients.some(p => p.id === c.patient_id) && c.status === 'completed')
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .sort(newestCheckInFirst)
     .slice(0, 5)
 
   return (
@@ -93,7 +94,7 @@ export default function FamilyUpdates() {
                     <div>
                       <p className="font-medium text-navy">{patient?.full_name}</p>
                       <p className="text-sm text-slate-500">
-                        Checked in {timeAgo(ci.created_at)}
+                        Checked in {timeAgo(checkedInAt(ci))}
                         {ci.check_in_time && ` at ${ci.check_in_time}`}
                       </p>
                       {ci.mood && (

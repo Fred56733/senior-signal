@@ -402,3 +402,30 @@ describe('AI Care Briefing — review, isolation, and turning it into a family u
     assert.equal((await one(db, `select drafting_enabled from rule_configs where org_id = '${ORG}'`)).drafting_enabled, true)
   })
 })
+
+describe('One 7-day window everywhere (2026-12-06)', () => {
+  test('the briefing and the family draft get the same check-in days: today and the 6 days before', async () => {
+    const db = await setup()
+    await db.exec(`insert into public.check_ins (patient_id, check_in_date, status) values
+      ('${P.helen}', private.org_today('${ORG}') - 6, 'missed'),
+      ('${P.helen}', private.org_today('${ORG}') - 7, 'missed')`)        // day 8: outside the window
+    await db.exec(`update family_links set categories = categories || '{ai_updates}' where family_user_id = '${U.laura}'`)
+    const briefing = await runCareSummary(P.helen, storeFor(db, U.maria), careStubLlm('normal'))
+    const link = (await one(db, `select id from family_links where family_user_id = $1`, [U.laura])).id
+    const fam = await runFamilyUpdate(link, { ...storeFor(db, U.maria),
+      start: async id => rpc(db, U.maria, 'start_family_update', id, null),
+      record: async (id, st, model, attempt) => (await asService(db,
+        `select public.record_family_update_output($1, $2::jsonb, $3, $4) r`, [id, JSON.stringify(st), model, attempt]))[0].r,
+      fail: async (id, reason) => (await asService(db, `select public.fail_family_update($1, $2) r`, [id, reason]))[0].r,
+    }, stubLlm('normal'))
+    const days = async id => (await payloadOf(db, id)).input_payload.records.filter(r => r.type === 'check_in').map(r => r.date).sort()
+    const b = await days(briefing.draft_id), f = await days(fam.draft_id)
+    assert.deepEqual(f, b)
+    const today = (await one(db, `select private.org_today('${ORG}')::text d`)).d
+    const first = (await one(db, `select (private.org_today('${ORG}') - 6)::text d`)).d
+    assert.ok(b.every(d => d >= first && d <= today), JSON.stringify(b))
+    assert.ok(b.includes(first))
+    const fp = (await payloadOf(db, fam.draft_id)).input_payload
+    assert.equal(fp.period_from, first)
+  })
+})

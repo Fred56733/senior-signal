@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { CheckCircle2, AlertTriangle, CalendarDays, Phone, TrendingUp, MessageSquare, Send } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
-import { localDate } from '../../lib/mappers'
+import { localDate, lastDays, checkedInAt, newestCheckInFirst } from '../../lib/mappers'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { formatDate, timeAgo } from '../../utils/helpers'
@@ -50,7 +50,7 @@ export default function FamilyDashboard() {
           const patientCIs = checkIns.filter(c => c.patient_id === patient.id)
             .sort((a, b) => b.created_at.localeCompare(a.created_at))
           const todayCI = patientCIs.find(c => c.check_in_date === today)
-          const lastCI = patientCIs.find(c => c.status === 'completed')
+          const lastCI = patientCIs.filter(c => c.status === 'completed').sort(newestCheckInFirst)[0]
           const patientAlerts = alerts.filter(a => a.patient_id === patient.id && a.status !== 'resolved')
           const upcomingAppt = getAppointmentsForPatient(patient.id)
             .filter(a => a.appointment_date >= today)
@@ -121,7 +121,7 @@ export default function FamilyDashboard() {
                     <p className="text-sm text-slate-500">{patient.first_name} hasn't checked in yet today.</p>
                   )}
                   {lastCI && !todayCI && (
-                    <p className="text-xs text-slate-400 mt-1">Last: {timeAgo(lastCI.created_at)}</p>
+                    <p className="text-xs text-slate-400 mt-1">Last: {timeAgo(checkedInAt(lastCI))}</p>
                   )}
                 </div>}
 
@@ -187,11 +187,7 @@ export default function FamilyDashboard() {
 
               {/* 7-day check-in strip */}
               {shares('check_in') && (() => {
-                const last7 = Array.from({ length: 7 }, (_, i) => {
-                  const d = new Date()
-                  d.setDate(d.getDate() - (6 - i))
-                  return d.toISOString().slice(0, 10)
-                })
+                const last7 = lastDays(7)
                 const ciByDate: Record<string, typeof patientCIs[0]> = {}
                 patientCIs.forEach(ci => { ciByDate[ci.check_in_date] = ci })
                 const checkedCount = last7.filter(d => {

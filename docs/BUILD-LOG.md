@@ -4,6 +4,29 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-06 — Owner's bug report: dates, dashboard, old browser data, audit names
+
+1. **Helen's numbers disagreed across screens.** The briefing said "4 of 7", the family draft "5 days" and the Check-Ins tab 5, and the tab's missed days were one day early. There were three causes:
+   - **The tab's dates were shifted.** `formatDate('2026-12-02')` read the date as UTC midnight, which shows as Dec 1 west of UTC.
+     - Fixed: date-only values are now formatted as calendar dates. About 15 screens worked out "today" with `toISOString()` (UTC) and now use the facility date (`localDate()`, plus the new `addDays()` and `lastDays()` in `src/lib/mappers.ts`).
+   - **The drafts used different windows.** The family update took check-ins from 8 calendar days and other records from a rolling 168 hours; the briefing took 7 days.
+     - Fixed in **migration 1300** (`..._1300_seven_day_window.sql`): the family update, the briefing and the pattern rules all use the 7 facility days from today−6 to today.
+     - A new test fails without 1300; it showed the eighth day, Nov 29.
+   - **The tab's "Total check-ins" counted all loaded history.** It now reads "N of 7 · Days checked in (last 7)", the same window and wording as the AI.
+2. **The caretaker dashboard contradicted itself.** "Recent Activity" sorted check-ins by `created_at` and said "checked in" for any non-pending row. Seeded history and the sweep's missed rows were created recently, so a missed or old day looked like "checked in 2h ago".
+   - Fixed: `CheckIn.submitted_at` is now mapped. Activity and "last check-in" use it (`checkedInAt`, `newestCheckInFirst`), and activity lists only real check-ins. The same fix was made on the admin Overview, both Patients pages, and the family Overview and Updates.
+3. **Old mock data in the browser.** `src/data/mockData.ts` was already gone (commit b39397a), but browsers that ran the old version still held `ss_patients`, `ss_notes`, `ss_passwords` and other keys.
+   - New `src/lib/storageHygiene.ts`. On every start it removes every `ss_` key the current app doesn't use. On sign-out, including the idle timeout, it also removes the app's own keys (`ss_last_activity`, `ss_help_contact`, `ss_error_log`), keeping only notification preferences.
+4. **The audit log was hard to read.** The page now loads names (profiles and residents) with the entries, so it never shows an ID while the rest of the app loads.
+   - Each entry gets a plain heading, with the action code kept small, and readable "field: before → after" lines.
+   - Lists of IDs become "N records". An unknown account shows "Unknown account", with its ID only in the hover text.
+   - I could not reproduce raw actor IDs with the current data, because every actor resolved to a name. The likely cause was the page rendering before the app-wide user list had loaded.
+- Also: the caretaker sidebar's log-out icon button now has `aria-label="Log out"`.
+- **Verified:**
+  - `npm test` 224/224. `check:security` and `check:a11y` pass.
+  - **Live browser check, 8/8, with the browser set to Denver time:** old keys removed on start and preferences kept; the Check-Ins tab's missed dates (Dec 3, Dec 6) equal the database's; the dashboard no longer claims check-ins for missed days; sign-out leaves only preferences; the audit log has 0 raw IDs and shows names; 0 console errors.
+- **Developer review: PENDING** for migration 1300 (date filters only). This is `docs/REVIEW.md` row 16.
+
 ## 2026-12-06 — AI Care Briefing: rework to the owner's spec (one pipeline, caller's RLS)
 
 - **Why:** the owner gave a spec, "7. AI Care Briefing". The aim is to save caretakers time by turning scattered records into a short, verifiable briefing, which they can turn into a family update they review. Code decides what matters; the AI only writes words. The app must work fully without it. The 2026-12-05 Care Insights work (from another session, committed unchanged as a checkpoint first) differed from the spec in five ways:

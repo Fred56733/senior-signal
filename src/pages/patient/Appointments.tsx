@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { formatDate } from '../../utils/helpers'
+import { localDate } from '../../lib/mappers'
 
 export default function PatientAppointments() {
   const { user } = useAuth()
@@ -11,7 +12,7 @@ export default function PatientAppointments() {
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
   const patient = myPatients[0]
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   const appointments = patient
     ? getAppointmentsForPatient(patient.id).sort((a, b) => a.appointment_date.localeCompare(b.appointment_date))
     : []

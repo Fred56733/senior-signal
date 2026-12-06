@@ -2,21 +2,19 @@ import React, { useState } from 'react'
 import { ChevronLeft, ChevronRight, CalendarDays, Clock, Calendar } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { localDate, addDays } from '../../lib/mappers'
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const localYmd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
+// The week is counted in facility days (YYYY-MM-DD), like check-ins and appointments.
+// Each Date is local noon of that calendar day, used only for its labels.
 function getWeekDays(offset: number): Date[] {
-  const today = new Date()
-  const dayOfWeek = today.getDay()
+  const today = localDate()
+  const [y, m, d] = today.split('-').map(Number)
+  const dayOfWeek = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
   const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek
-  const monday = new Date(today)
-  monday.setDate(today.getDate() + mondayOffset + offset * 7)
-  monday.setHours(0, 0, 0, 0)
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday)
-    d.setDate(monday.getDate() + i)
-    return d
-  })
+  return Array.from({ length: 7 }, (_, i) => new Date(addDays(today, mondayOffset + offset * 7 + i) + 'T12:00:00'))
 }
 
 export default function Schedule() {
@@ -25,9 +23,9 @@ export default function Schedule() {
   const [weekOffset, setWeekOffset] = useState(0)
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
-  const todayStr = new Date().toISOString().slice(0, 10)
+  const todayStr = localDate()
   const weekDays = getWeekDays(weekOffset)
-  const weekDayStrs = weekDays.map(d => d.toISOString().slice(0, 10))
+  const weekDayStrs = weekDays.map(d => localYmd(d))
 
   const myAppointments = appointments.filter(a => myPatients.some(p => p.id === a.patient_id))
   const myActiveReminders = reminders.filter(r => myPatients.some(p => p.id === r.patient_id) && r.status === 'active')

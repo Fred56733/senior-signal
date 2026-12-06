@@ -94,7 +94,7 @@ export function CaretakerLayout() {
             <p className="text-sm font-medium text-navy truncate">{user?.full_name}</p>
             <p className="text-xs text-slate-500 truncate capitalize">{user?.role}</p>
           </div>
-          <button onClick={handleLogout} className="text-slate-400 hover:text-slate-600 transition-colors" title="Log out">
+          <button onClick={handleLogout} className="text-slate-400 hover:text-slate-600 transition-colors" title="Log out" aria-label="Log out">
             <LogOut size={16} />
           </button>
         </div>

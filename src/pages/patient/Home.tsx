@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useError } from '../../context/ErrorContext'
 import { formatDate } from '../../utils/helpers'
-import { localDate } from '../../lib/mappers'
+import { localDate, lastDays } from '../../lib/mappers'
 import { saveHelpContact, readHelpContact } from '../../lib/helpContact'
 
 type Step = 'prompt' | 'wellness' | 'done_ok' | 'done_help'
@@ -288,11 +288,7 @@ export default function PatientHome() {
 
       {/* 7-day mood history */}
       {(() => {
-        const last7 = Array.from({ length: 7 }, (_, i) => {
-          const d = new Date()
-          d.setDate(d.getDate() - (6 - i))
-          return d.toISOString().slice(0, 10)
-        })
+        const last7 = lastDays(7)
         const ciByDate: Record<string, typeof checkIns[0]> = {}
         checkIns.filter(c => c.patient_id === patient.id).forEach(ci => { ciByDate[ci.check_in_date] = ci })
         const hasMoodData = last7.some(d => ciByDate[d]?.mood)

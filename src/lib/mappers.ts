@@ -11,6 +11,16 @@ export const ORG_TIMEZONE = 'America/New_York'
 export function localDate(d: Date | string = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: ORG_TIMEZONE }).format(new Date(d))
 }
+/** A YYYY-MM-DD date moved by n days. Calendar arithmetic only, so no time zone can shift it. */
+export function addDays(date: string, n: number): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
+}
+/** The last n facility days ending today, oldest first (the same window the database uses). */
+export function lastDays(n: number): string[] {
+  const today = localDate()
+  return Array.from({ length: n }, (_, i) => addDays(today, i - (n - 1)))
+}
 /** HH:MM in the facility's time zone. */
 export function localTime(d: Date | string): string {
   return new Intl.DateTimeFormat('en-GB', { timeZone: ORG_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false })
@@ -131,8 +141,14 @@ export const toCheckIn = (r: CheckInRow): CheckIn => ({
   check_in_date: r.check_in_date,
   check_in_time: r.submitted_at ? localTime(r.submitted_at) : undefined,
   status: r.status, mood: r.mood ?? undefined, took_medication: r.took_medication ?? undefined,
-  needs_help: r.status === 'needs_help', notes: r.notes ?? undefined, created_at: r.created_at,
+  needs_help: r.status === 'needs_help', notes: r.notes ?? undefined,
+  submitted_at: r.submitted_at ?? undefined, created_at: r.created_at,
 })
+
+/** When someone actually checked in. Rows the seed or the sweep created have no such time. */
+export const checkedInAt = (c: CheckIn): string => c.submitted_at ?? c.created_at
+const bySubmitted = (a: CheckIn, b: CheckIn) => checkedInAt(b).localeCompare(checkedInAt(a))
+export { bySubmitted as newestCheckInFirst }
 
 const ALERT_TYPE: Record<AlertRow['alert_type'], Alert['alert_type']> = {
   help: 'needs_help', missed_check_in: 'missed_checkin', medication: 'medication_missed', custom: 'custom',

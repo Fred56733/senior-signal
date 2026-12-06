@@ -1,7 +1,13 @@
 export function formatDate(dateStr: string): string {
   if (!dateStr) return '—'
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  // A date-only value (check-in day, appointment day) is a calendar date, not an
+  // instant: new Date('2026-12-02') is UTC midnight, which shows as Dec 1 west of
+  // UTC. Format it as a calendar date; format a timestamp in the facility's zone.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    const [y, m, d] = dateStr.split('-').map(Number)
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  }
+  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
 }
 
 export function formatTime(timeStr?: string): string {

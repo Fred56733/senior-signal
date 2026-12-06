@@ -9,6 +9,7 @@ import { Input, Textarea } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { formatDate } from '../../utils/helpers'
+import { localDate } from '../../lib/mappers'
 
 export default function Appointments() {
   const { user } = useAuth()
@@ -21,7 +22,7 @@ export default function Appointments() {
   })
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
 
   const myAppointments = appointments
     .filter(a => myPatients.some(p => p.id === a.patient_id))

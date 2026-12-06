@@ -19,6 +19,7 @@ import { AiDraftsPanel } from '../../components/AiDraftsPanel'
 import { CATEGORIES, type Category } from '../../components/SharingManager'
 import { formatDate, timeAgo, capitalize } from '../../utils/helpers'
 import type { Note, NoteType } from '../../types'
+import { localDate, lastDays } from '../../lib/mappers'
 
 type Tab = 'overview' | 'checkins' | 'carelog' | 'updates' | 'reminders' | 'appointments' | 'notes' | 'care' | 'family'
 
@@ -271,15 +272,14 @@ export default function PatientDetail() {
 
         {/* Check-Ins */}
         {tab === 'checkins' && (() => {
-          const last14 = Array.from({ length: 14 }, (_, i) => {
-            const d = new Date()
-            d.setDate(d.getDate() - (13 - i))
-            return d.toISOString().slice(0, 10)
-          })
+          const last14 = lastDays(14)
           const ciByDate: Record<string, typeof patientCheckIns[0]> = {}
           patientCheckIns.forEach(ci => { ciByDate[ci.check_in_date] = ci })
 
-          const completedCount = patientCheckIns.filter(c => c.status === 'completed' || c.status === 'needs_help').length
+          // Same window and wording as the AI briefing and family update: the last 7 facility days.
+          const last7 = new Set(lastDays(7))
+          const completedCount = patientCheckIns.filter(c => last7.has(c.check_in_date)
+            && (c.status === 'completed' || c.status === 'needs_help')).length
           const moodCounts = { good: 0, okay: 0, not_great: 0 }
           patientCheckIns.forEach(c => { if (c.mood && c.mood in moodCounts) moodCounts[c.mood as keyof typeof moodCounts]++ })
           const medTaken = patientCheckIns.filter(c => c.took_medication === true).length
@@ -300,8 +300,8 @@ export default function PatientDetail() {
                 <div className="grid grid-cols-7 gap-2">
                   {last14.map(date => {
                     const ci = ciByDate[date]
-                    const isToday = date === new Date().toISOString().slice(0, 10)
-                    const isFuture = date > new Date().toISOString().slice(0, 10)
+                    const isToday = date === localDate()
+                    const isFuture = date > localDate()
                     const bg = isFuture ? 'bg-gray-100' :
                       !ci ? 'bg-red-100' :
                       ci.status === 'completed' ? 'bg-green-400' :
@@ -325,8 +325,8 @@ export default function PatientDetail() {
               {/* Summary stats */}
               <div className="grid grid-cols-3 gap-3">
                 <div className="card text-center py-3">
-                  <p className="text-2xl font-bold text-navy">{completedCount}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Total check-ins</p>
+                  <p className="text-2xl font-bold text-navy">{completedCount} of 7</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Days checked in (last 7)</p>
                 </div>
                 <div className="card text-center py-3">
                   <p className="text-2xl font-bold text-green-600">
@@ -410,7 +410,7 @@ export default function PatientDetail() {
 
         {/* Appointments */}
         {tab === 'appointments' && (() => {
-          const today2 = new Date().toISOString().slice(0, 10)
+          const today2 = localDate()
           const upcomingAppts = patientAppointments.filter(a => a.appointment_date >= today2)
           const pastAppts = [...patientAppointments].filter(a => a.appointment_date < today2).reverse()
 

@@ -93,6 +93,9 @@ export interface CheckIn {
   took_medication?: boolean
   needs_help: boolean
   notes?: string
+  /** When the check-in was actually made (null for pending and missed days). */
+  submitted_at?: string
+  /** When the row was created, e.g. by the seed or the missed-check-in sweep. Not a check-in time. */
   created_at: string
 }
 

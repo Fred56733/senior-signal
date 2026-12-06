@@ -9,6 +9,7 @@ import { Modal } from '../../components/ui/Modal'
 import { timeAgo } from '../../utils/helpers'
 import { exportCsv } from '../../utils/exportCsv'
 import { DecisionMakerModal } from '../../components/DecisionMakerModal'
+import { localDate, checkedInAt, newestCheckInFirst } from '../../lib/mappers'
 
 export default function AdminPatients() {
   const {
@@ -44,14 +45,14 @@ export default function AdminPatients() {
         'Date of Birth': p.date_of_birth,
         'Created At': p.created_at.slice(0, 10),
       })),
-      `senior-signal-patients-${new Date().toISOString().slice(0, 10)}.csv`,
+      `senior-signal-patients-${localDate()}.csv`,
     )
   }
 
   const getLastCheckIn = (patientId: string) =>
     checkIns
       .filter(c => c.patient_id === patientId && c.status === 'completed')
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+      .sort(newestCheckInFirst)[0]
 
   const filtered = patients.filter(p =>
     p.full_name.toLowerCase().includes(search.toLowerCase()) ||
@@ -134,7 +135,7 @@ export default function AdminPatients() {
                       ) : (
                         <span className="text-amber-500 font-medium">Unassigned</span>
                       )}
-                      {lastCI && <span>Last check-in: {timeAgo(lastCI.created_at)}</span>}
+                      {lastCI && <span>Last check-in: {timeAgo(checkedInAt(lastCI))}</span>}
                     </div>
                   </div>
                 </div>

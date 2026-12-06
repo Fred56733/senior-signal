@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import type { User } from '../types'
 import { supabase } from '../lib/supabase'
 import { toUser, type ProfileRow } from '../lib/mappers'
+import { clearStorageOnSignOut } from '../lib/storageHygiene'
 
 // Staff sessions end after 30 minutes without activity (item 3). Patients and
 // family are not timed out: they use personal devices and the patient portal
@@ -77,7 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isStaff = !!user && STAFF_ROLES.includes(user.role)
 
   const logout = useCallback(async () => {
-    localStorage.removeItem(ACTIVITY_KEY)
+    clearStorageOnSignOut()   // includes ACTIVITY_KEY; keeps only notification preferences
     await supabase.auth.signOut()
     setProfile(null)
   }, [])

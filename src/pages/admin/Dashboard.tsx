@@ -8,6 +8,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { timeAgo } from '../../utils/helpers'
 import { supabase } from '../../lib/supabase'
+import { localDate, newestCheckInFirst } from '../../lib/mappers'
 
 // Health of the missed check-in sweep (item 5). The server also raises an
 // urgent alert when the sweep goes quiet; this line just makes it visible.
@@ -124,7 +125,7 @@ export default function AdminDashboard() {
   const { patients, alerts, getAllCaretakers, getCaretakerPatients, checkIns } = useData()
 
   const caretakers = getAllCaretakers()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
 
   const totalPatients = patients.length
   const checkedInToday = patients.filter(p => (p.status === 'checked_in' || p.status === 'helped')).length
@@ -135,10 +136,10 @@ export default function AdminDashboard() {
 
   const recentActivity = [
     ...checkIns
-      .filter(c => c.status !== 'pending')
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .filter(c => c.submitted_at && (c.status === 'completed' || c.status === 'needs_help'))
+      .sort(newestCheckInFirst)
       .slice(0, 4)
-      .map(c => ({ type: 'checkin' as const, data: c, time: c.created_at })),
+      .map(c => ({ type: 'checkin' as const, data: c, time: c.submitted_at! })),
     ...alerts
       .filter(a => a.status === 'new')
       .sort((a, b) => b.created_at.localeCompare(a.created_at))

@@ -10,6 +10,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { timeAgo, formatDate } from '../../utils/helpers'
 import type { Patient } from '../../types'
+import { localDate, checkedInAt, newestCheckInFirst } from '../../lib/mappers'
 
 // ── Stat card ─────────────────────────────────────────────────────────────────
 
@@ -120,7 +121,7 @@ export default function CaretakerDashboard() {
   const navigate = useNavigate()
 
   const myPatients = user ? getPatientsForUser(user.id, user.role) : []
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
 
   const checkedInCount = myPatients.filter(p => (p.status === 'checked_in' || p.status === 'helped')).length
   const missedCount = myPatients.filter(p => p.status === 'missed').length
@@ -140,8 +141,10 @@ export default function CaretakerDashboard() {
 
   const recentActivity = [
     ...checkIns
-      .filter(c => myPatients.some(p => p.id === c.patient_id) && c.status !== 'pending')
-      .map(c => ({ type: 'checkin' as const, time: c.created_at, patientId: c.patient_id, data: c })),
+      // Only real check-ins, at the time they were made (not when a row was created).
+      .filter(c => myPatients.some(p => p.id === c.patient_id) && c.submitted_at
+        && (c.status === 'completed' || c.status === 'needs_help'))
+      .map(c => ({ type: 'checkin' as const, time: c.submitted_at!, patientId: c.patient_id, data: c })),
     ...alerts
       .filter(a => myPatients.some(p => p.id === a.patient_id))
       .map(a => ({ type: 'alert' as const, time: a.created_at, patientId: a.patient_id, data: a })),
@@ -149,8 +152,8 @@ export default function CaretakerDashboard() {
 
   const getLastCheckIn = (patientId: string) => {
     const ci = checkIns.filter(c => c.patient_id === patientId && c.status === 'completed')
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-    return ci?.created_at
+      .sort(newestCheckInFirst)[0]
+    return ci ? checkedInAt(ci) : undefined
   }
 
   const hour = new Date().getHours()

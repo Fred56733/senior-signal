@@ -9,6 +9,7 @@ import { Input } from '../../components/ui/Input'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { timeAgo, formatDate } from '../../utils/helpers'
 import type { PatientStatus } from '../../types'
+import { localDate, checkedInAt, newestCheckInFirst } from '../../lib/mappers'
 
 const FILTERS: { label: string; value: PatientStatus | 'all' }[] = [
   { label: 'All',        value: 'all' },
@@ -39,11 +40,11 @@ export default function Patients() {
   const getLastCheckIn = (patientId: string) => {
     return checkIns
       .filter(c => c.patient_id === patientId && c.status === 'completed')
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+      .sort(newestCheckInFirst)[0]
   }
 
   const getNextAppointment = (patientId: string) => {
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localDate()
     return appointments
       .filter(a => a.patient_id === patientId && a.appointment_date >= today)
       .sort((a, b) => a.appointment_date.localeCompare(b.appointment_date))[0]
@@ -122,7 +123,7 @@ export default function Patients() {
                       )}
                       <div className="flex items-center gap-4 mt-1.5 text-xs text-slate-400 flex-wrap">
                         <span>
-                          Last check-in: {lastCI ? timeAgo(lastCI.created_at) : 'Never'}
+                          Last check-in: {lastCI ? timeAgo(checkedInAt(lastCI)) : 'Never'}
                           {lastCI?.check_in_time ? ` at ${lastCI.check_in_time}` : ''}
                         </span>
                         {nextAppt && (
