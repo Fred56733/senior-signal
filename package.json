@@ -15,7 +15,8 @@
     "smoke:remote": "node --env-file=.env.local scripts/smoke-remote.mjs",
     "check:security": "vite build --logLevel warn && node --env-file=.env.local scripts/security-check.mjs",
     "check:a11y": "node --env-file=.env.local scripts/a11y-check.mjs",
-    "verify": "npm test && npm run check:security && npm run smoke:remote && npm run check:a11y"
+    "check:a11y:staff": "node --env-file=.env.local scripts/a11y-staff-check.mjs",
+    "verify": "npm test && npm run check:security && npm run smoke:remote && npm run check:a11y && npm run check:a11y:staff"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

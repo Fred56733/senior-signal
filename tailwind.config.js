@@ -22,10 +22,13 @@ export default {
       // the stock shades. Found by axe on the staff and family pages, 2026-12-06.
       textColor: {
         slate: { 400: '#616d80', 500: '#4f5b6e' },
-        gray:  { 500: '#555f6d' },
-        green: { 600: '#15803d' },
-        amber: { 500: '#b45309', 600: '#b45309' },
-        red:   { 600: '#b91c1c' },
+        gray:   { 500: '#555f6d' },
+        green:  { 400: '#15803d', 500: '#15803d', 600: '#15803d' },
+        amber:  { 400: '#b45309', 500: '#b45309', 600: '#b45309' },
+        red:    { 400: '#b91c1c', 500: '#b91c1c', 600: '#b91c1c' },
+        blue:   { 400: '#1d4ed8', 500: '#1d4ed8' },
+        purple: { 500: '#7e22ce' },
+        brand:  { 400: '#2563eb', 500: '#2563eb' },
       },
       borderRadius: {
         card: '16px',
