@@ -16,7 +16,8 @@
     "check:security": "vite build --logLevel warn && node --env-file=.env.local scripts/security-check.mjs",
     "check:a11y": "node --env-file=.env.local scripts/a11y-check.mjs",
     "check:a11y:staff": "node --env-file=.env.local scripts/a11y-staff-check.mjs",
-    "verify": "npm test && npm run check:security && npm run smoke:remote && npm run check:a11y && npm run check:a11y:staff"
+    "verify": "npm test && npm run check:security && npm run smoke:remote && npm run check:a11y && npm run check:a11y:staff",
+    "evidence": "node scripts/save-evidence.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -39,5 +40,9 @@
     "tailwindcss": "^3.4.4",
     "typescript": "^5.2.2",
     "vite": "^5.3.1"
-  }
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "license": "MIT"
 }
