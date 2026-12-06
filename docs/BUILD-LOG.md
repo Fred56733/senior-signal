@@ -4,6 +4,21 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-06 — Ready to publish: secrets scan, setup files, repo documents, saved evidence
+
+- **Tester's open items, now verified** (read-only: requests held or aborted in the browser, nothing written):
+  - Record page with the access check held: "Loading…" at 1 s and 11 s, never "not available"; "This is taking longer than usual." with **Try again** at 12 s; Try again loads the record.
+  - Record page with the app's data delayed 6 s: Loading…, then the record.
+  - Contact: "Getting ready…" (disabled) while the record loads, "Sending…" (disabled) while sending, and "We could not send your message. Please call Maria instead." when sending fails.
+- **"Helen's missed-check-in alert resolved itself"**: not so. The only resolved missed alert is Dec 3's, which the seed creates already resolved with a note. Nothing resolves alerts automatically; resolving needs a person and a note (review row 5). Helen checked in before the 5-minute sweep ran after the reset, so no alert was raised for today.
+- **Secrets scan of every blob in every commit** (JWTs decoded by role, Supabase secret and publishable keys, access tokens, `sk-ant-` and other LLM keys, Postgres URLs with passwords, private-key blocks, env file paths): **nothing found**, and the only env file ever committed is `.env.example`. Nothing to rotate.
+- `.gitignore` now ignores every `.env*` except `.env.example`, plus test output and Supabase CLI state. `.env.example` lists every variable the code reads, with fake values, including the Edge Function secrets and `A11Y_EMAIL`.
+- Setup is reproducible from the repo: 15 migrations, `supabase/config.jsonc` (sign-up off), the seed and reset scripts, and the Edge Function code are all committed. The README gives the steps.
+- No mock leftovers: `mockData.ts` was removed in b39397a, no mock or dummy code remains, and no source file is unused.
+- New `npm run check:a11y:staff` (axe on all 28 staff, family and admin screens). It found one more failure with live data: a red timestamp. Light coloured text shades (red, green, amber, blue, purple, brand at 400/500) are now mapped to AA-passing shades, as text only.
+- README rewritten (purpose, architecture, setup, configuration, run, sample data, tests, limitations including no MFA). MIT `LICENSE` (owner's choice), `CONTRIBUTING.md`, `engines.node >= 22.18`.
+- `npm run evidence` saves the full output of every check to `docs/evidence/`, with commit, date, Node version, exit code and a redaction scan. Saved run: 226/226 tests, security, access smoke test 26/26, patient-portal accessibility and 28/28 staff screens, all PASS.
+
 ## 2026-12-06 — Owner's tester notes: Contact, help after check-in, slow loads, page widths
 
 - **Page widths.** Every staff and admin page set its own width (2xl to 7xl), so content jumped sideways between tabs, and the AI Briefing page had no frame at all. They now share one frame (`.page` in `src/index.css`); forms and settings keep a readable width inside it (`.page-narrow`). Measured: every page's frame starts at the same x at 1280 and 1920 px.
