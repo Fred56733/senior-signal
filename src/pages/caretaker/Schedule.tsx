@@ -76,13 +76,13 @@ export default function Schedule() {
           <div className="flex items-center border border-gray-200 rounded-btn overflow-hidden">
             <button
               onClick={() => setWeekOffset(o => o - 1)}
-              className="flex items-center px-3 py-2 text-slate-600 hover:bg-gray-50 transition-colors"
+              aria-label="Previous week" className="flex items-center px-3 py-2 text-slate-600 hover:bg-gray-50 transition-colors"
             >
               <ChevronLeft size={16} />
             </button>
             <button
               onClick={() => setWeekOffset(o => o + 1)}
-              className="flex items-center px-3 py-2 text-slate-600 hover:bg-gray-50 transition-colors border-l border-gray-200"
+              aria-label="Next week" className="flex items-center px-3 py-2 text-slate-600 hover:bg-gray-50 transition-colors border-l border-gray-200"
             >
               <ChevronRight size={16} />
             </button>
@@ -111,11 +111,11 @@ export default function Schedule() {
                 return (
                   <div
                     key={dateStr}
-                    className={`flex flex-col min-h-[200px] transition-opacity ${isPast && !isToday ? 'opacity-50' : ''}`}
+                    className={`flex flex-col min-h-[200px] transition-opacity ${isPast && !isToday ? 'bg-gray-50 rounded-card' : ''}`}
                   >
                     {/* Day header */}
                     <div className={`flex flex-col items-center py-2 px-1 rounded-t-lg ${isToday ? 'bg-brand-600' : 'bg-gray-100'}`}>
-                      <span className={`text-[10px] font-bold uppercase tracking-widest ${isToday ? 'text-brand-200' : 'text-slate-500'}`}>
+                      <span className={`text-[10px] font-bold uppercase tracking-widest ${isToday ? 'text-white' : 'text-slate-500'}`}>
                         {DAY_LABELS[i]}
                       </span>
                       <span className={`text-xl font-bold leading-tight ${isToday ? 'text-white' : 'text-navy'}`}>

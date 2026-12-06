@@ -102,7 +102,7 @@ export default function PatientHome() {
     <div className="px-4 py-6 max-w-lg mx-auto space-y-4">
       {/* Celebration overlay */}
       {showCelebration && (
-        <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center">
+        <div aria-hidden="true" className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center">
           <div className="text-center animate-bounce">
             <div className="text-6xl">🎉</div>
           </div>

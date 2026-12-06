@@ -110,7 +110,7 @@ export default function Reminders() {
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <Badge variant="success" label="Active" />
-                  <button onClick={() => { deleteReminder(r.id); toast('Reminder deleted.', 'info') }} className="text-slate-300 hover:text-red-400">
+                  <button onClick={() => { deleteReminder(r.id); toast('Reminder deleted.', 'info') }} aria-label={`Delete reminder ${r.title}`} className="text-slate-400 hover:text-red-500">
                     <Trash2 size={15} />
                   </button>
                 </div>

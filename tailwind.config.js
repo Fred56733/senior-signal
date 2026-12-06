@@ -17,6 +17,16 @@ export default {
         navy: '#0F172A',
         appbg: '#F4F6F8',
       },
+      // Text only (WCAG 2.1 AA, 4.5:1): these stock text shades fail on the app
+      // background (#F4F6F8) and on their own tinted badges (green-50, amber-100, red-50). Backgrounds and borders keep
+      // the stock shades. Found by axe on the staff and family pages, 2026-12-06.
+      textColor: {
+        slate: { 400: '#616d80', 500: '#4f5b6e' },
+        gray:  { 500: '#555f6d' },
+        green: { 600: '#15803d' },
+        amber: { 500: '#b45309', 600: '#b45309' },
+        red:   { 600: '#b91c1c' },
+      },
       borderRadius: {
         card: '16px',
         btn: '10px',

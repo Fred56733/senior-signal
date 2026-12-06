@@ -4,6 +4,32 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-06 — Owner's follow-up: one way to count check-ins, a livelier demo, full live recheck
+
+1. **"5 days out of 6" next to "5 of 7".** Both counted 5. The briefing divided by the number of check-in records, and today had none yet.
+   - One sentence for both drafts: `checkInDaysSentence()` in `supabase/functions/_shared/ai_draft.ts` says "Helen checked in on 5 of the last 7 days", plus "so far" while today's check-in is not in.
+   - Both prompts gained the same rule (`CHECK_IN_COUNT_RULE`), so Claude counts the same way once it is switched on. A changed prompt gets a new version: **migration 1400** makes them care-briefing-v2 and family-update-v2 (`docs/REVIEW.md` row 17, PENDING).
+   - The Check-Ins tab ("4 of 7 · Days checked in (last 7, so far)") and Laura's 7-Day Check-In tile ("4/7 so far") use the same "so far" rule.
+2. **The demo lost its pattern.** After the reseed Helen had one miss, so her briefing said nothing stands out. The seed now gives her two misses (3 and 5 days ago), which trips the missed-check-in rule (threshold 2).
+3. **Accessibility beyond the patient portal.** axe (WCAG 2.1 A/AA) over 28 staff, family and admin screens found 27 with problems. All 28 pass now:
+   - Text shades that failed 4.5:1 on the app background or on their own tinted badges are darkened, as text colours only, in `tailwind.config.js` (slate-400/500, gray-500, green-600, amber-500/600, red-600).
+   - Icon-only buttons got spoken names: log-out (family, admin), the settings switches (`Toggle` now requires a `label`), back, previous and next week, delete, and open and close menu.
+   - Past days on the schedule and resolved family alerts were faded with opacity, which made their text unreadable; they now use a grey background.
+   - **The shared `Modal` was not announced as a dialog.** It now has `role="dialog"`, `aria-modal`, its title as its name, focus moved in on open and back on close, and a named Close button. The search overlay got a dialog role too.
+   - Patient portal: Helen's "Past requests" toggle (shown once someone is revoked) was 28 px tall; it is now 60 px.
+- **Verified live on hosted** (owner's OK: "Push, deploy, reseed, recheck"; browser set to Denver):
+  - 1400 pushed, `ai-draft` redeployed, demo reseeded. The hosted rule config is on family-update-v2.
+  - Helen before today's check-in: tile "4/7 so far", tab "4 of 7 (last 7, so far)", briefing "Helen checked in on 4 of the last 7 days so far.", and the pattern "2 missed check-ins in the last 7 days".
+  - **Patient portal:** Helen taps "I'm okay" and submits. The tile becomes "5/7", the tab "5 of 7", with no "so far", and the family draft says "5 of the last 7 days".
+  - **Mark before approval:** the portal says no residents are connected, and the database returns 0 rows from check-ins, notes, appointments, care log and alerts. After Helen approves check-ins only, he gets check-ins and still 0 notes and 0 appointments. After **Stop sharing**, he gets 0 rows again and Laura is unaffected.
+  - **Approve:** the approved family update reaches Laura. **Reject:** the draft is stored as rejected, and Laura reads only approved updates.
+  - **Nurse:** no family-update buttons; no notes or appointments in her records; 0 private notes from the database.
+  - **Idle timeout:** a staff tab idle for 31 minutes is signed out with "You were signed out after 30 minutes without activity." A resident is not (staff only, by design).
+  - **MFA:** Staff Settings says "Two-factor authentication · Not implemented in this prototype". Admin Settings has no MFA line. This is a known gap in `docs/SECURITY.md`, not a fix.
+  - The audit log shows names, with 0 raw IDs. No console errors for any of the 6 accounts.
+  - The demo was reseeded at the end.
+- `npm test` 225/225; `check:security`, `check:a11y` pass.
+
 ## 2026-12-06 — Owner's bug report: dates, dashboard, old browser data, audit names
 
 1. **Helen's numbers disagreed across screens.** The briefing said "4 of 7", the family draft "5 days" and the Check-Ins tab 5, and the tab's missed days were one day early. There were three causes:

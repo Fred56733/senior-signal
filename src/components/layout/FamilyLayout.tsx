@@ -38,7 +38,7 @@ export function FamilyLayout() {
             <p className="text-sm font-medium text-navy">{user?.full_name}</p>
             <p className="text-xs text-slate-500">Family Member</p>
           </div>
-          <button onClick={handleLogout} className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 ml-1">
+          <button onClick={handleLogout} aria-label="Log out" className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 ml-1">
             <LogOut size={16} />
           </button>
         </div>

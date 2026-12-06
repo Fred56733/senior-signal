@@ -66,7 +66,7 @@ export default function Appointments() {
           {a.transportation_needed && (
             <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Transport</span>
           )}
-          <button onClick={() => { deleteAppointment(a.id); toast('Appointment deleted.', 'info') }} className="text-slate-300 hover:text-red-400">
+          <button onClick={() => { deleteAppointment(a.id); toast('Appointment deleted.', 'info') }} aria-label={`Delete appointment ${a.title}`} className="text-slate-400 hover:text-red-500">
             <Trash2 size={15} />
           </button>
         </div>

@@ -79,7 +79,7 @@ export default function AddPatient() {
   return (
     <div className="px-5 py-6 max-w-3xl mx-auto space-y-5">
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/caretaker/patients')} className="p-1.5 rounded-btn text-slate-500 hover:bg-gray-100">
+        <button onClick={() => navigate('/caretaker/patients')} aria-label="Back to residents" className="p-1.5 rounded-btn text-slate-500 hover:bg-gray-100">
           <ChevronLeft size={20} />
         </button>
         <div>

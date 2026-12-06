@@ -55,7 +55,7 @@ export default function EditPatient() {
   return (
     <div className="px-5 py-6 max-w-3xl mx-auto space-y-5">
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate(`/caretaker/patients/${patient.id}`)} className="p-1.5 rounded-btn text-slate-500 hover:bg-gray-100">
+        <button onClick={() => navigate(`/caretaker/patients/${patient.id}`)} aria-label="Back to the resident's record" className="p-1.5 rounded-btn text-slate-500 hover:bg-gray-100">
           <ChevronLeft size={20} />
         </button>
         <h1 className="text-2xl font-bold text-navy">Edit Patient — {patient.full_name}</h1>

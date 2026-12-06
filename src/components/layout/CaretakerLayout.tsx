@@ -116,7 +116,7 @@ export function CaretakerLayout() {
           <div className="fixed inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
           <aside className="relative flex flex-col w-64 h-full bg-white shadow-xl">
             <button
-              onClick={() => setSidebarOpen(false)}
+              onClick={() => setSidebarOpen(false)} aria-label="Close menu"
               className="absolute top-4 right-4 rounded-full p-1.5 text-slate-400 hover:bg-gray-100"
             >
               <X size={18} />
@@ -130,7 +130,7 @@ export function CaretakerLayout() {
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         {/* Top bar (mobile) */}
         <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-gray-100">
-          <button onClick={() => setSidebarOpen(true)} className="p-1.5 rounded-btn text-slate-600 hover:bg-gray-100">
+          <button onClick={() => setSidebarOpen(true)} aria-label="Open menu" className="p-1.5 rounded-btn text-slate-600 hover:bg-gray-100">
             <Menu size={22} />
           </button>
           <div className="flex items-center gap-2">

@@ -123,7 +123,7 @@ export default function AdminSettings() {
         {NOTIF_ITEMS.map(item => (
           <div key={item.key} className="flex items-center justify-between gap-3">
             <p className="text-sm text-navy">{item.label}</p>
-            <Toggle checked={isOn(item.key)} onChange={() => toggle(item.key)} />
+            <Toggle checked={isOn(item.key)} onChange={() => toggle(item.key)} label={item.label} />
           </div>
         ))}
       </div>

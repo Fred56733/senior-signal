@@ -4,14 +4,17 @@ import clsx from 'clsx'
 interface ToggleProps {
   checked: boolean
   onChange: (val: boolean) => void
+  /** Spoken name of the switch (it has no visible text of its own). */
+  label: string
 }
 
-export function Toggle({ checked, onChange }: ToggleProps) {
+export function Toggle({ checked, onChange, label }: ToggleProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       onClick={() => onChange(!checked)}
       className={clsx(
         'relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent',

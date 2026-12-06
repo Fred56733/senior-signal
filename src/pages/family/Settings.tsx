@@ -66,7 +66,7 @@ export default function FamilySettings() {
               <p className="text-sm font-medium text-navy">{item.label}</p>
               <p className="text-xs text-slate-500">{item.desc}</p>
             </div>
-            <Toggle checked={isOn(item.key)} onChange={() => toggle(item.key)} />
+            <Toggle checked={isOn(item.key)} onChange={() => toggle(item.key)} label={item.label} />
           </div>
         ))}
       </div>

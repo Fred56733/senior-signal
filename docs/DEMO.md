@@ -101,7 +101,8 @@ Use two browser windows so you can watch one screen change while you act in the 
 
 Maria (or Nina, the nurse) → **AI Briefing**. Residents with patterns are listed first. Open one:
 
-- **Patterns** come from fixed rules, not AI. Each shows how many records it is based on.
+- **Patterns** come from fixed rules, not AI. Each shows how many records it is based on. In the demo data Helen missed 2 check-ins this week, so she shows "2 missed check-ins in the last 7 days".
+- Check-ins are always counted out of 7 days, the same on every screen: the briefing ("Helen checked in on 4 of the last 7 days so far"), the family update, the Check-Ins tab ("4 of 7") and Laura's 7-Day Check-In tile ("4/7 so far"). "So far" disappears once today's check-in is in.
 - **Write a briefing**: the AI summarizes the last 7 days from what *you* may see. Each sentence has **Sources**. Then choose **Looks right** or **Something is wrong**.
 - **Records from the last 7 days** are always there, so the page works when the AI is down.
 - **Nina's briefing for Helen** has no notes or appointments, because a nurse can't see those. Only you see your own briefing.
@@ -117,5 +118,5 @@ Run `npm run reset` to put the demo data back. The audit log keeps everything, b
 
 ## What runs without the browser
 
-- `npm test`: S1–S8 and 191 supporting checks, in an in-process database with a fixed clock and the stub AI. No network or keys are needed.
+- `npm test`: S1–S8 and 193 supporting checks, in an in-process database with a fixed clock and the stub AI. No network or keys are needed.
 - `npm run verify`: everything, including the hosted checks (`smoke:remote`, `check:security`, `check:a11y`).

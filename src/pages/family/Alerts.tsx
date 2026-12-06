@@ -39,7 +39,7 @@ export default function FamilyAlerts() {
                 alert.severity === 'high' ? 'border-l-red-400' :
                 alert.severity === 'medium' ? 'border-l-amber-400' :
                 'border-l-blue-400'
-              } ${alert.status === 'resolved' ? 'opacity-60' : ''}`}>
+              } ${alert.status === 'resolved' ? 'bg-gray-50' : ''}`}>
                 <div className="flex items-start gap-3">
                   <AlertTriangle size={16} className={`flex-shrink-0 mt-0.5 ${
                     alert.severity === 'urgent' || alert.severity === 'high' ? 'text-red-500' :

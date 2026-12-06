@@ -88,7 +88,7 @@ export function AdminLayout() {
             <p className="text-sm font-medium text-navy truncate">{user?.full_name}</p>
             <p className="text-xs text-brand-600 font-semibold">Administrator</p>
           </div>
-          <button onClick={handleLogout} className="text-slate-400 hover:text-slate-600" title="Log out">
+          <button onClick={handleLogout} className="text-slate-400 hover:text-slate-600" title="Log out" aria-label="Log out">
             <LogOut size={16} />
           </button>
         </div>
@@ -107,7 +107,7 @@ export function AdminLayout() {
         <div className="lg:hidden fixed inset-0 z-40">
           <div className="fixed inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
           <aside className="relative flex flex-col w-64 h-full bg-white shadow-xl">
-            <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-4 rounded-full p-1.5 text-slate-400 hover:bg-gray-100">
+            <button onClick={() => setSidebarOpen(false)} aria-label="Close menu" className="absolute top-4 right-4 rounded-full p-1.5 text-slate-400 hover:bg-gray-100">
               <X size={18} />
             </button>
             <SidebarContent />
@@ -117,7 +117,7 @@ export function AdminLayout() {
 
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-gray-100">
-          <button onClick={() => setSidebarOpen(true)} className="p-1.5 rounded-btn text-slate-600 hover:bg-gray-100">
+          <button onClick={() => setSidebarOpen(true)} aria-label="Open menu" className="p-1.5 rounded-btn text-slate-600 hover:bg-gray-100">
             <Menu size={22} />
           </button>
           <div className="flex items-center gap-2">

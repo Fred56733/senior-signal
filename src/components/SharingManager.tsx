@@ -150,7 +150,7 @@ export function SharingManager({ large = false }: { large?: boolean }) {
 
             {past.length > 0 && (
               <details className="card">
-                <summary className={`${t.small} text-slate-600 cursor-pointer`}>Past requests ({past.length})</summary>
+                <summary className={`${t.small} text-slate-600 cursor-pointer ${large ? "py-4" : ""}`}>Past requests ({past.length})</summary>
                 <ul className={`${t.small} text-slate-600 mt-3 space-y-1`}>
                   {past.map(l => (
                     <li key={l.id} className="flex items-center gap-2">
