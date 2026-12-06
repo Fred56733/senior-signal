@@ -4,6 +4,17 @@ Running record of AI-generated code (accepted / edited / rejected) and of design
 changes forced by implementation. Newest first. "Developer review" marks code the
 brief requires the developer to review line by line.
 
+## 2026-12-06 — Developer review complete
+
+- `docs/REVIEW.md` now covers every control the brief names, plus three added areas that had not been tabled: the family-update source check, screen and review gate (row 19), the audit log (row 20) and the AI stop rule (row 21).
+- All 21 rows are **approved as written** (rows 11–21 on 2026-12-06). Points the developer approved knowingly:
+  - `set_ai_draft_input` bypasses RLS but only the service role can call it, and it checks every record id.
+  - A held-back briefing sentence is never shown or returned, but its wording is kept in `original_text` (readable with database-owner access).
+  - Admins and nurses may request a briefing for any resident in their organization.
+- Checked before recording: only an admin can turn AI drafting back on (`set_drafting_enabled` and the `rule_configs` update policy are admin-only).
+- Fixed: a blank line had split the review table, so rows 16–18 did not render as a table on GitHub.
+- Earlier entries that say "Developer review: PENDING" are superseded by this one.
+
 ## 2026-12-06 — Ready to publish: secrets scan, setup files, repo documents, saved evidence
 
 - **Tester's open items, now verified** (read-only: requests held or aborted in the browser, nothing written):
